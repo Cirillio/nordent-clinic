@@ -1,6 +1,6 @@
 # Task 001 — Реализация дизайн-системы и UI-кита на фронтенде
 
-- **Статус:** `TODO`
+- **Статус:** `DONE`
 - **Исполнитель:** Frontend / AI Agent
 - **Контекст:** `.agent-context/rules/design-and-ui.md`, `.agent-context/rules/code-and-architecture.md`, `.agent-context/general/ui-kit/nordent-design-system.html`
 
