@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem('nordent-color-scheme');
+      if (savedScheme === 'light' || savedScheme === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <title>NORDENT / Design System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    @layer reset, base, theme, components, utilities;
+
+    @layer reset {
+      html, body, main, section, article, aside, header, footer, nav,
+      div, span, h1, h2, h3, h4, p, ul, ol, li, dl, dt, dd, figure,
+      figcaption, blockquote, pre, code, form, fieldset, legend, label,
+      input, select, textarea, button, dialog, table, thead, tbody, tr, th, td, svg {
+        box-sizing: border-box;
+      }
+
+      body, h1, h2, h3, h4, p, ul, ol, figure, blockquote {
+        margin: 0;
+      }
+
+      ul, ol {
+        padding: 0;
+        list-style: none;
+      }
+
+      img, svg {
+        display: block;
+        max-width: 100%;
+      }
+    }
+
+    @layer theme {
+      :root {
+        color-scheme: light dark;
+
+        /* Tier 1: Architectural Stone, Obsidian & Deep Pine */
+        --stone-50: #F6F4F0;
+        --stone-100: #ECE9E2;
+        --stone-200: #DDD9D0;
+        --paper: #FFFFFF;
+        --obsidian-950: #111110;
+        --obsidian-900: #181816;
+        --obsidian-800: #232320;
+        --obsidian-700: #33322E;
+        --ink-light: #161615;
+        --ink-muted-light: #62605A;
+        --ink-dark: #F2EFE9;
+        --ink-muted-dark: #9A968E;
+
+        --pine-800: #1D3534;
+        --pine-700: #284745;
+        --pine-300: #8FB3AF;
+
+        --err-light: #9E2A2B;
+        --err-dark: #E07A7A;
+        --ok-light: #245C46;
+        --ok-dark: #74B89B;
+        --warn-light: #8A5A19;
+        --warn-dark: #D9A45B;
+
+        /* Tier 2: Semantic Surface & Text Tokens */
+        --bg-canvas: light-dark(var(--stone-50), var(--obsidian-950));
+        --bg-surface: light-dark(var(--paper), var(--obsidian-900));
+        --bg-subtle: light-dark(var(--stone-100), var(--obsidian-800));
+
+        --text-primary: light-dark(var(--ink-light), var(--ink-dark));
+        --text-secondary: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+
+        --line: light-dark(var(--stone-200), var(--obsidian-700));
+        --line-strong: light-dark(#8C887E, #636058);
+
+        --accent: light-dark(var(--pine-800), var(--pine-300));
+        --accent-hover: light-dark(var(--pine-700), #A7C7C3);
+        --accent-fg: light-dark(#FFFFFF, var(--obsidian-950));
+
+        --status-err: light-dark(var(--err-light), var(--err-dark));
+        --status-ok: light-dark(var(--ok-light), var(--ok-dark));
+        --status-warn: light-dark(var(--warn-light), var(--warn-dark));
+
+        /* Tier 3: Geometry & Typography */
+        --font-sans: "Onest", system-ui, -apple-system, sans-serif;
+        --font-serif: "Cormorant Garamond", Georgia, serif;
+        --radius: 2px;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+
+      @media (forced-colors: active) {
+        :root {
+          --line: CanvasText;
+          --line-strong: CanvasText;
+        }
+      }
+    }
+
+    @layer base {
+      body {
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        color: var(--text-primary);
+        background-color: var(--bg-canvas);
+        font-variant-numeric: tabular-nums;
+      }
+
+      :where(button, input, select, textarea) {
+        font: inherit;
+        color: inherit;
+      }
+
+      :where(a) {
+        color: inherit;
+        text-underline-offset: 4px;
+      }
+
+      :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+        outline: 1.5px solid var(--accent);
+        outline-offset: 2px;
+      }
+    }
+
+    @layer components {
+      /* --- Spec Shell (Zero Shadows, Hairline Grid) --- */
+      .spec-shell {
+        max-inline-size: 1360px;
+        margin-inline: auto;
+        padding-inline: clamp(1rem, 3vw, 3rem);
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block: 1.5rem;
+        border-block-end: 1px solid var(--line);
+      }
+
+      .brand-id {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+      }
+
+      .wordmark {
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .meta-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        letter-spacing: 0.04em;
+      }
+
+      .scheme-switch {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+      }
+
+      .scheme-switch button {
+        border: 0;
+        background: transparent;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        cursor: pointer;
+        min-block-size: 36px;
+      }
+
+      .scheme-switch button:not(:last-child) {
+        border-inline-end: 1px solid var(--line);
+      }
+
+      .scheme-switch button[aria-pressed="true"] {
+        background: var(--text-primary);
+        color: var(--bg-canvas);
+      }
+
+      /* Editorial Row Architecture */
+      .spec-row {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 2rem;
+        padding-block: 2.75rem;
+        border-block-end: 1px solid var(--line);
+      }
+
+      @media (max-width: 900px) {
+        .spec-row {
+          grid-template-columns: 1fr;
+          gap: 1.5rem;
+          padding-block: 2rem;
+        }
+      }
+
+      .spec-index {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .spec-num {
+        font-size: 0.75rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .spec-name {
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .spec-desc {
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        line-height: 1.5;
+      }
+
+      .spec-content {
+        display: grid;
+        gap: 2rem;
+      }
+
+      .sub-label {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        margin-block-end: 0.85rem;
+      }
+
+      .surface-box {
+        background: var(--bg-surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+      }
+
+      /* --- 01. Colors & Editorial Typography --- */
+      .swatch-strip {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      @media (max-width: 700px) {
+        .swatch-strip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .swatch-cell {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-block-size: 108px;
+        padding: 0.85rem;
+        font-size: 0.75rem;
+      }
+
+      .type-table {
+        border-block-start: 1px solid var(--line);
+      }
+
+      .type-row {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        align-items: baseline;
+        gap: 1rem;
+        padding-block: 1rem;
+        border-block-end: 1px solid var(--line);
+      }
+
+      @media (max-width: 600px) {
+        .type-row {
+          grid-template-columns: 1fr;
+          gap: 0.35rem;
+        }
+      }
+
+      .t-display {
+        font-family: var(--font-serif);
+        font-size: clamp(2rem, 3.2vw, 2.75rem);
+        font-weight: 500;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+      }
+
+      .t-h2 {
+        font-size: 1.375rem;
+        font-weight: 500;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+      }
+
+      .t-h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+
+      .t-figure {
+        font-size: 1.5rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+
+      /* --- 02. Actions, Tags & Navigation --- */
+      .cluster {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-block-size: 44px;
+        padding-inline: 1.35rem;
+        padding-block: 0.55rem;
+        border-radius: var(--radius);
+        border: 1px solid transparent;
+        font-size: 0.84375rem;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .btn-sm {
+        min-block-size: 36px;
+        padding-inline: 0.95rem;
+        font-size: 0.8125rem;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .btn-secondary {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border-color: var(--line-strong);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: var(--bg-subtle);
+      }
+
+      .btn-ghost {
+        background: transparent;
+        color: var(--text-primary);
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        background: var(--bg-subtle);
+      }
+
+      .btn-danger {
+        background: transparent;
+        color: var(--status-err);
+        border-color: var(--status-err);
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--status-err) 10%, transparent);
+      }
+
+      .btn:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+      }
+
+      .btn-square {
+        inline-size: 44px;
+        padding: 0;
+        background: var(--bg-surface);
+        border: 1px solid var(--line);
+      }
+
+      .btn-square:hover:not(:disabled) {
+        border-color: var(--line-strong);
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-block-size: 32px;
+        padding-inline: 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+        font-size: 0.78125rem;
+        cursor: pointer;
+      }
+
+      .tag[aria-pressed="true"] {
+        background: var(--text-primary);
+        color: var(--bg-canvas);
+        border-color: var(--text-primary);
+      }
+
+      .status-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.78125rem;
+        font-weight: 500;
+      }
+
+      .status-dot {
+        inline-size: 6px;
+        block-size: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .tabs-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        border-block-end: 1px solid var(--line);
+      }
+
+      .tab-link {
+        border: 0;
+        background: transparent;
+        padding-block: 0.65rem;
+        padding-inline: 0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        border-block-end: 1.5px solid transparent;
+        margin-block-end: -1px;
+        cursor: pointer;
+      }
+
+      .tab-link[aria-selected="true"] {
+        color: var(--text-primary);
+        border-block-end-color: var(--text-primary);
+      }
+
+      .breadcrumbs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+      }
+
+      .breadcrumbs a {
+        text-decoration: none;
+      }
+
+      .breadcrumbs a:hover {
+        color: var(--text-primary);
+        text-decoration: underline;
+      }
+
+      /* --- 03. Inputs, Controls & Validation --- */
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+      }
+
+      @media (max-width: 760px) {
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-block-end: 1.1rem;
+      }
+
+      .field label,
+      .field-label {
+        font-size: 0.8125rem;
+        font-weight: 500;
+      }
+
+      .field-hint {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .input,
+      .select,
+      .textarea {
+        inline-size: 100%;
+        min-block-size: 46px;
+        padding: 0.6rem 0.85rem;
+        font-size: max(1rem, 0.9375rem);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        transition: border-color 140ms ease;
+      }
+
+      .textarea {
+        min-block-size: 86px;
+        resize: vertical;
+      }
+
+      .input:focus,
+      .select:focus,
+      .textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .input:disabled {
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+        border-color: var(--line);
+        cursor: not-allowed;
+      }
+
+      /* Floating Label on Top Border */
+      .float-field {
+        position: relative;
+        margin-block-end: 1.1rem;
+      }
+
+      .float-field .input {
+        padding-block: 0.72rem 0.52rem;
+      }
+
+      .float-field label {
+        position: absolute;
+        inset-inline-start: 0.75rem;
+        inset-block-start: 23px;
+        transform: translateY(-50%);
+        padding-inline: 0.3rem;
+        font-size: 0.875rem;
+        font-weight: 400;
+        color: var(--text-secondary);
+        background: transparent;
+        pointer-events: none;
+        transition: inset-block-start 140ms ease, font-size 140ms ease, color 140ms ease, background-color 140ms ease;
+      }
+
+      .float-field:has(.input:focus, .input:not(:placeholder-shown)) label {
+        inset-block-start: 0;
+        font-size: 0.725rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        background: var(--bg-surface);
+      }
+
+      .float-field:has(.input:focus) label {
+        color: var(--accent);
+      }
+
+      .float-field:has(.input:disabled) label {
+        background: linear-gradient(to bottom, var(--bg-surface) 50%, var(--bg-subtle) 50%);
+      }
+
+      .float-field:has(.input:is(:user-invalid, .user-invalid-fallback)) label {
+        color: var(--status-err);
+      }
+
+      .float-field .error-msg {
+        margin-block-start: 0.3rem;
+      }
+
+      .error-msg {
+        display: none;
+        font-size: 0.78125rem;
+        font-weight: 500;
+        color: var(--status-err);
+      }
+
+      :is(.input, .select, .textarea):is(:user-invalid, .user-invalid-fallback) {
+        border-color: var(--status-err);
+      }
+
+      :is(.input, .select, .textarea):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+        display: block;
+      }
+
+      .consent-wrap:has(input:is(:user-invalid, .user-invalid-fallback)) .error-msg {
+        display: block;
+      }
+
+      .control-line {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-block-size: 36px;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+
+      input[type="checkbox"],
+      input[type="radio"] {
+        accent-color: var(--accent);
+        inline-size: 17px;
+        block-size: 17px;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .slot-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.5rem;
+      }
+
+      .slot-pill {
+        position: relative;
+      }
+
+      .slot-pill input {
+        position: absolute;
+        opacity: 0;
+        inline-size: 1px;
+        block-size: 1px;
+      }
+
+      .slot-pill span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-block-size: 42px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+        font-size: 0.84375rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .slot-pill:has(input:checked) span {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: var(--accent);
+      }
+
+      .slot-pill:has(input:focus-visible) span {
+        outline: 1.5px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Search Autosuggest */
+      .suggest-list {
+        border: 1px solid var(--line);
+        border-block-start: 0;
+        background: var(--bg-surface);
+      }
+
+      .suggest-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        inline-size: 100%;
+        padding: 0.65rem 0.85rem;
+        border: 0;
+        background: transparent;
+        text-align: start;
+        font-size: 0.84375rem;
+        cursor: pointer;
+      }
+
+      .suggest-btn:not(:last-child) {
+        border-block-end: 1px solid var(--line);
+      }
+
+      .suggest-btn:hover {
+        background: var(--bg-subtle);
+      }
+
+      /* --- 04. Popovers, Dialog & Banners --- */
+      @supports not selector(:popover-open) {
+        [popover]:not(.\:popover-open) {
+          display: none;
+        }
+      }
+
+      [popover]:where(:popover-open, .\:popover-open) {
+        display: block;
+      }
+
+      .nd-popover {
+        margin: auto;
+        max-inline-size: min(92vw, 380px);
+        padding: 1.35rem;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+      }
+
+      .nd-popover::backdrop,
+      dialog.nd-dialog::backdrop {
+        background: rgb(17 17 16 / 0.45);
+      }
+
+      .nd-menu {
+        margin: auto;
+        min-inline-size: 250px;
+        padding: 0.35rem;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+      }
+
+      .menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        inline-size: 100%;
+        padding: 0.6rem 0.75rem;
+        border: 0;
+        background: transparent;
+        font-size: 0.84375rem;
+        text-align: start;
+        cursor: pointer;
+      }
+
+      .menu-item:hover:not(:disabled) {
+        background: var(--bg-subtle);
+      }
+
+      dialog.nd-dialog {
+        margin: auto;
+        max-inline-size: min(92vw, 460px);
+        inline-size: 100%;
+        padding: 1.5rem;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+      }
+
+      .notice {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--line);
+        background: var(--bg-surface);
+        font-size: 0.84375rem;
+      }
+
+      .notice-tag {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        flex-shrink: 0;
+        padding-block-start: 0.15rem;
+      }
+
+      /* --- 05. Domain Cards, Real Demo & Skeletons --- */
+      .editorial-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 1.5rem;
+      }
+
+      @media (max-width: 860px) {
+        .editorial-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .service-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: center;
+        padding-block: 1.15rem;
+        border-block-end: 1px solid var(--line);
+      }
+
+      .service-row:first-child {
+        border-block-start: 1px solid var(--line);
+      }
+
+      .doctor-panel {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        gap: 1.15rem;
+        padding: 1.35rem;
+        background: var(--bg-surface);
+        border: 1px solid var(--line);
+      }
+
+      .doctor-monogram {
+        inline-size: 72px;
+        block-size: 88px;
+        display: grid;
+        place-items: center;
+        background: var(--bg-subtle);
+        border: 1px solid var(--line);
+        font-family: var(--font-serif);
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      /* Skeleton Loaders */
+      .skel {
+        background: linear-gradient(90deg, var(--bg-subtle) 25%, color-mix(in oklab, var(--line) 65%, var(--bg-subtle)) 50%, var(--bg-subtle) 75%);
+        background-size: 200% 100%;
+        animation: nd-shimmer 1.6s infinite linear;
+        border-radius: var(--radius);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .skel {
+          animation: none;
+        }
+      }
+
+      @keyframes nd-shimmer {
+        to { background-position: -200% 0; }
+      }
+
+      /* Error & Empty State Boxes */
+      .state-box {
+        padding: 1.5rem;
+        background: var(--bg-surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        display: grid;
+        gap: 0.65rem;
+        align-content: start;
+      }
+
+      .state-box--error {
+        border-color: var(--status-err);
+      }
+
+      .state-code {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .state-box--error .state-code {
+        color: var(--status-err);
+      }
+
+      /* --- 07. Media, Avatars, Tables, Lists & Phosphor Icons --- */
+      .avatar-group {
+        display: flex;
+        align-items: center;
+      }
+
+      .avatar-u {
+        position: relative;
+        display: grid;
+        place-items: center;
+        inline-size: 40px;
+        block-size: 40px;
+        border-radius: 50%;
+        background: var(--bg-subtle);
+        border: 1px solid var(--line-strong);
+        font-size: 0.78125rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        flex-shrink: 0;
+      }
+
+      .avatar-u--sm { inline-size: 32px; block-size: 32px; font-size: 0.6875rem; }
+      .avatar-u--lg { inline-size: 52px; block-size: 52px; font-size: 0.9375rem; }
+
+      .avatar-group .avatar-u:not(:first-child) {
+        margin-inline-start: -10px;
+        box-shadow: 0 0 0 2px var(--bg-surface);
+      }
+
+      .avatar-u .status-dot {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        inline-size: 9px;
+        block-size: 9px;
+        border: 2px solid var(--bg-surface);
+        background: var(--status-ok);
+      }
+
+      /* Tables */
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+      }
+
+      .nd-table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        font-size: 0.84375rem;
+        text-align: start;
+      }
+
+      .nd-table th {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        padding: 0.85rem 1rem;
+        border-block-end: 1px solid var(--line);
+        text-align: start;
+      }
+
+      .nd-table td {
+        padding: 0.85rem 1rem;
+        border-block-end: 1px solid var(--line);
+      }
+
+      .nd-table tr:last-child td {
+        border-block-end: 0;
+      }
+
+      .nd-table .num {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Lists */
+      .nd-list {
+        display: grid;
+        gap: 0.55rem;
+        font-size: 0.875rem;
+      }
+
+      .nd-list--bullet li {
+        position: relative;
+        padding-inline-start: 1rem;
+      }
+
+      .nd-list--bullet li::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: 0.55em;
+        inline-size: 4px;
+        block-size: 4px;
+        background: var(--accent);
+      }
+
+      .nd-list--ordered {
+        counter-reset: nd-step;
+      }
+
+      .nd-list--ordered li {
+        counter-increment: nd-step;
+        display: flex;
+        gap: 0.65rem;
+      }
+
+      .nd-list--ordered li::before {
+        content: "0" counter(nd-step);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        padding-block-start: 0.15em;
+      }
+
+      /* Carousel */
+      .carousel {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+        overflow: hidden;
+      }
+
+      .carousel-stage {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-subtle);
+        display: grid;
+        place-items: center;
+      }
+
+      .carousel-slide {
+        position: absolute;
+        inset: 0;
+        padding: 1.5rem;
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        background: var(--bg-subtle);
+      }
+
+      .carousel-slide[data-active="true"] {
+        display: flex;
+      }
+
+      .carousel-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        border-block-start: 1px solid var(--line);
+      }
+
+      /* Video Player */
+      .video-box {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+        overflow: hidden;
+      }
+
+      .video-screen {
+        aspect-ratio: 16 / 9;
+        background: var(--obsidian-950);
+        color: var(--ink-dark);
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+
+      .video-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.7rem 1rem;
+        border-block-start: 1px solid var(--line);
+      }
+
+      .video-progress {
+        flex: 1;
+        block-size: 3px;
+        background: var(--line);
+        position: relative;
+      }
+
+      .video-progress-fill {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: 38%;
+        background: var(--accent);
+      }
+
+      /* Phosphor Icons Grid */
+      .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      .icon-cell {
+        background: var(--bg-surface);
+        padding: 0.9rem 0.6rem;
+        display: grid;
+        justify-items: center;
+        gap: 0.45rem;
+        font-size: 0.725rem;
+        color: var(--text-secondary);
+      }
+
+      .icon-cell i {
+        font-size: 1.25rem;
+        color: var(--text-primary);
+      }
+
+      /* --- 08. Extended Components --- */
+      /* Accordion */
+      .accordion {
+        border-block-start: 1px solid var(--line);
+      }
+
+      .accordion details {
+        border-block-end: 1px solid var(--line);
+      }
+
+      .accordion summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block: 1rem;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        list-style: none;
+      }
+
+      .accordion summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .accordion summary::after {
+        content: "+";
+        font-size: 1.125rem;
+        color: var(--text-secondary);
+      }
+
+      .accordion details[open] summary::after {
+        content: "×";
+      }
+
+      .accordion-body {
+        padding-block-end: 1rem;
+        font-size: 0.84375rem;
+        color: var(--text-secondary);
+      }
+
+      /* Mini Calendar */
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+      }
+
+      .cal-head {
+        text-align: center;
+        font-size: 0.6875rem;
+        color: var(--text-secondary);
+        padding-block: 0.35rem;
+      }
+
+      .cal-day {
+        min-block-size: 36px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+        font-size: 0.8125rem;
+        cursor: pointer;
+      }
+
+      .cal-day:hover:not(:disabled) {
+        border-color: var(--line-strong);
+      }
+
+      .cal-day[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+
+      .cal-day:disabled {
+        color: var(--text-secondary);
+        opacity: 0.38;
+        cursor: not-allowed;
+        text-decoration: line-through;
+      }
+
+      /* Before / After Slider */
+      .ba-wrap {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .ba-layer {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .ba-before {
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+      }
+
+      .ba-after {
+        background: var(--accent);
+        color: var(--accent-fg);
+        clip-path: inset(0 0 0 var(--ba-pos, 50%));
+      }
+
+      .ba-divider {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: var(--ba-pos, 50%);
+        inline-size: 1.5px;
+        background: var(--paper);
+        pointer-events: none;
+      }
+
+      .ba-range {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        margin: 0;
+      }
+
+      /* Tooltip */
+      .tip-trigger {
+        position: relative;
+        display: inline-block;
+        border-block-end: 1px dashed var(--line-strong);
+        cursor: help;
+      }
+
+      .tip-bubble {
+        position: absolute;
+        inset-block-end: calc(100% + 8px);
+        inset-inline-start: 50%;
+        transform: translateX(-50%);
+        inline-size: max-content;
+        max-inline-size: 240px;
+        padding: 0.5rem 0.75rem;
+        background: var(--text-primary);
+        color: var(--bg-canvas);
+        font-size: 0.75rem;
+        border-radius: var(--radius);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms ease;
+        z-index: 20;
+      }
+
+      .tip-trigger:hover .tip-bubble,
+      .tip-trigger:focus-visible .tip-bubble {
+        opacity: 1;
+      }
+
+      /* Dropzone */
+      .dropzone {
+        display: grid;
+        place-items: center;
+        gap: 0.4rem;
+        padding: 1.5rem;
+        border: 1px dashed var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--bg-surface);
+        text-align: center;
+        cursor: pointer;
+      }
+
+      .dropzone:hover {
+        background: var(--bg-subtle);
+      }
+
+      /* Timeline */
+      .timeline {
+        border-inline-start: 1px solid var(--line);
+        padding-inline-start: 1.25rem;
+        display: grid;
+        gap: 1.15rem;
+      }
+
+      .tl-item {
+        position: relative;
+      }
+
+      .tl-item::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(-1.25rem - 4px);
+        inset-block-start: 0.45em;
+        inline-size: 7px;
+        block-size: 7px;
+        background: var(--bg-surface);
+        border: 1.5px solid var(--accent);
+      }
+
+      /* Drawer (Right-side Dialog) */
+      dialog.nd-drawer {
+        margin: 0;
+        margin-inline-start: auto;
+        block-size: 100dvh;
+        max-block-size: 100dvh;
+        inline-size: min(90vw, 380px);
+        padding: 1.5rem;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 0;
+        border-inline-start: 1px solid var(--line);
+      }
+
+      dialog.nd-drawer::backdrop {
+        background: rgb(17 17 16 / 0.45);
+      }
+
+      /* Toast */
+      .toast-rack {
+        position: fixed;
+        inset-block-end: 1.25rem;
+        inset-inline-end: 1.25rem;
+        z-index: 50;
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .toast {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-inline-size: 280px;
+        padding: 0.85rem 1rem;
+        background: var(--text-primary);
+        color: var(--bg-canvas);
+        border-radius: var(--radius);
+        font-size: 0.84375rem;
+        animation: nd-toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes nd-toast-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* Tactile Micro-Interactions & Top-Layer Transitions */
+      .btn:active:not(:disabled),
+      .tag:active,
+      .cal-day:active:not(:disabled),
+      .slot-pill:active span {
+        transform: scale(0.98);
+      }
+
+      .btn,
+      .tag,
+      .cal-day,
+      .slot-pill span {
+        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .accordion summary::after {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .accordion details[open] summary::after {
+        content: "+";
+        transform: rotate(45deg);
+      }
+
+      .nd-popover,
+      .nd-menu,
+      dialog.nd-dialog {
+        opacity: 0;
+        transform: translateY(6px) scale(0.985);
+        transition:
+          opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+          display 200ms allow-discrete,
+          overlay 200ms allow-discrete;
+      }
+
+      :is(.nd-popover, .nd-menu):where(:popover-open, .\:popover-open),
+      dialog.nd-dialog[open] {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      dialog.nd-drawer {
+        opacity: 0;
+        transform: translateX(28px);
+        transition:
+          opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+          display 240ms allow-discrete,
+          overlay 240ms allow-discrete;
+      }
+
+      dialog.nd-drawer[open] {
+        opacity: 1;
+        transform: translateX(0);
+      }
+
+      @starting-style {
+        :is(.nd-popover, .nd-menu):where(:popover-open, .\:popover-open),
+        dialog.nd-dialog[open] {
+          opacity: 0;
+          transform: translateY(6px) scale(0.985);
+        }
+
+        dialog.nd-drawer[open] {
+          opacity: 0;
+          transform: translateX(28px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .btn, .tag, .cal-day, .slot-pill span,
+        .nd-popover, .nd-menu, dialog.nd-dialog, dialog.nd-drawer,
+        .accordion summary::after, .toast {
+          transition: none;
+          animation: none;
+        }
+      }
+
+      /* Legal Footer Strip */
+      .legal-strip {
+        padding-block: 1.75rem 3rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 1rem;
+        font-size: 0.78125rem;
+        color: var(--text-secondary);
+      }
+
+      .legal-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem;
+      }
+    }
+
+    @layer utilities {
+      .mt-1 { margin-block-start: 0.5rem; }
+      .mt-2 { margin-block-start: 1rem; }
+      .mb-1 { margin-block-end: 0.5rem; }
+      .text-muted { color: var(--text-secondary); font-size: 0.8125rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="spec-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand-id">
+        <span class="wordmark">NORDENT</span>
+        <span class="meta-label">UI Kit / v2.0 / Новосибирск</span>
+      </div>
+
+      <div class="scheme-switch" role="group" aria-label="Тема оформления">
+        <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-theme-choice="light dark" aria-pressed="true">System</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- 01. PALETTE & TYPOGRAPHY -->
+      <section class="spec-row" aria-labelledby="s-foundations">
+        <div class="spec-index">
+          <span class="spec-num">01 / Foundations</span>
+          <h1 id="s-foundations" class="spec-name">Палитра и типографика</h1>
+          <p class="spec-desc">Тёплый камень, чистые поверхности, угольный контраст и один природный акцент. Глубина строится линиями, без теней.</p>
+        </div>
+
+        <div class="spec-content">
+          <div>
+            <div class="sub-label">Цветовые токены</div>
+            <div class="swatch-strip">
+              <div class="swatch-cell" style="background:#F6F4F0; color:#161615;">
+                <span>Stone 50</span>
+                <span>#F6F4F0</span>
+              </div>
+              <div class="swatch-cell" style="background:#FFFFFF; color:#161615;">
+                <span>Paper</span>
+                <span>#FFFFFF</span>
+              </div>
+              <div class="swatch-cell" style="background:#1D3534; color:#FFFFFF;">
+                <span>Deep Pine</span>
+                <span>#1D3534</span>
+              </div>
+              <div class="swatch-cell" style="background:#161615; color:#FFFFFF;">
+                <span>Ink</span>
+                <span>#161615</span>
+              </div>
+              <div class="swatch-cell" style="background:#111110; color:#F2EFE9;">
+                <span>Obsidian</span>
+                <span>#111110</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sub-label">Типографическая система (Cormorant Garamond + Onest)</div>
+            <div class="type-table">
+              <div class="type-row">
+                <span class="text-muted">Display / 44px</span>
+                <div class="t-display">Точная стоматология без лишнего шума</div>
+              </div>
+              <div class="type-row">
+                <span class="text-muted">Heading / 22px</span>
+                <div class="t-h2">3D-диагностика и фиксированный план лечения</div>
+              </div>
+              <div class="type-row">
+                <span class="text-muted">Title / 16px</span>
+                <div class="t-h3">Керамические виниры E-max под микроскопом</div>
+              </div>
+              <div class="type-row">
+                <span class="text-muted">Body &amp; Figure</span>
+                <div class="cluster" style="justify-content:space-between;">
+                  <span class="text-muted">Приём строго по времени, своё КТ, опция лечения во сне.</span>
+                  <span class="t-figure">45 000 ₽</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. BUTTONS, TAGS, NAVIGATION -->
+      <section class="spec-row" aria-labelledby="s-actions">
+        <div class="spec-index">
+          <span class="spec-num">02 / Controls</span>
+          <h2 id="s-actions" class="spec-name">Кнопки, фильтры и навигация</h2>
+          <p class="spec-desc">Чёткая геометрия 2px, предсказуемые состояния и бездекоративная смена контраста при наведении.</p>
+        </div>
+
+        <div class="spec-content">
+          <div class="surface-box">
+            <div class="sub-label">Кнопки и состояния</div>
+            <div class="cluster mb-1">
+              <button type="button" class="btn btn-primary">Записаться на 3D-КТ</button>
+              <button type="button" class="btn btn-secondary">Смотреть прайс</button>
+              <button type="button" class="btn btn-ghost">Подробнее</button>
+              <button type="button" class="btn btn-danger">Отменить визит</button>
+              <button type="button" class="btn btn-primary" disabled>Недоступно</button>
+            </div>
+            <div class="cluster mt-2">
+              <button type="button" class="btn btn-secondary btn-sm">Компактная 36px</button>
+              <button type="button" class="btn btn-square" aria-label="Поиск">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+              </button>
+              <button type="button" class="btn btn-square" aria-label="Закрыть">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3l10 10M13 3 3 13"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="surface-box">
+              <div class="sub-label">Фильтры и статусы</div>
+              <div class="cluster mb-1" role="group" aria-label="Направления">
+                <button type="button" class="tag" aria-pressed="true" data-tag>Все услуги</button>
+                <button type="button" class="tag" aria-pressed="false" data-tag>Виниры</button>
+                <button type="button" class="tag" aria-pressed="false" data-tag>Имплантация</button>
+                <button type="button" class="tag" aria-pressed="false" data-tag>Элайнеры</button>
+              </div>
+              <div class="cluster mt-2">
+                <span class="status-line" style="color:var(--status-ok);"><span class="status-dot"></span>Свободно сегодня</span>
+                <span class="status-line" style="color:var(--status-warn);"><span class="status-dot"></span>Осталось 2 окна</span>
+                <span class="status-line" style="color:var(--status-err);"><span class="status-dot"></span>Запись закрыта</span>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="sub-label">Табы и хлебные крошки</div>
+              <nav class="breadcrumbs mb-1" aria-label="Хлебные крошки">
+                <a href="#s-foundations">Главная</a>
+                <span aria-hidden="true">/</span>
+                <a href="#s-domain">Услуги</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">3D-диагностика</span>
+              </nav>
+              <div class="tabs-line mt-2" role="tablist" aria-label="Категории">
+                <button type="button" class="tab-link" role="tab" aria-selected="true" data-tab>Специалисты</button>
+                <button type="button" class="tab-link" role="tab" aria-selected="false" data-tab>Прайс под ключ</button>
+                <button type="button" class="tab-link" role="tab" aria-selected="false" data-tab>Кейсы</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. FORMS, INPUTS & LIVE DEMO -->
+      <section class="spec-row" aria-labelledby="s-forms">
+        <div class="spec-index">
+          <span class="spec-num">03 / Forms &amp; Demo</span>
+          <h2 id="s-forms" class="spec-name">Инпуты, поиск и живой виджет записи</h2>
+          <p class="spec-desc">Реальный сценарий записи без звонка оператора: выбор услуги пересчитывает цену, ошибки показываются только после взаимодействия.</p>
+        </div>
+
+        <div class="spec-content">
+          <div class="two-col">
+            <!-- Search & Input states -->
+            <div class="surface-box">
+              <div class="sub-label">Живой поиск и состояния полей</div>
+              <search>
+                <form action="#" method="GET" onsubmit="return false;">
+                  <div class="float-field" style="margin-block-end:0;">
+                    <input id="clinic-search" class="input" type="search" placeholder=" " autocomplete="off">
+                    <label for="clinic-search">Поиск врача или услуги</label>
+                  </div>
+                  <div id="suggest-box" class="suggest-list" aria-live="polite">
+                    <button type="button" class="suggest-btn"><span>3D-диагностика + КТ</span><span class="text-muted">2 500 ₽</span></button>
+                    <button type="button" class="suggest-btn"><span>Ковалёв А.С. / Ортопед</span><span class="text-muted">стаж 14 лет</span></button>
+                    <button type="button" class="suggest-btn"><span>Виниры E-max</span><span class="text-muted">45 000 ₽</span></button>
+                  </div>
+                </form>
+              </search>
+
+              <div class="float-field mt-2">
+                <input id="branch-ro" class="input" type="text" value="Новосибирск, Красный проспект, 42" placeholder=" " disabled>
+                <label for="branch-ro">Филиал (фиксировано)</label>
+              </div>
+            </div>
+
+            <!-- Interactive Booking Form -->
+            <div class="surface-box">
+              <div class="sub-label">Интерактивное демо записи</div>
+              <form id="booking-form" action="#" method="POST" novalidate>
+                <div class="field">
+                  <label for="demo-service">Услуга и ориентировочная смета</label>
+                  <select id="demo-service" class="select" name="service">
+                    <option value="diag" data-price="2 500 ₽" data-time="60 мин">3D-диагностика + план лечения</option>
+                    <option value="gbt" data-price="7 900 ₽" data-time="45 мин">Бережная гигиена GBT</option>
+                    <option value="veneers" data-price="45 000 ₽ / ед." data-time="40 мин">Консультация по винирам E-max</option>
+                    <option value="implants" data-price="от 52 000 ₽" data-time="50 мин">Имплантация с 3D-шаблоном</option>
+                  </select>
+                  <span id="demo-summary" class="field-hint">Длительность: 60 мин · Фиксированная цена: 2 500 ₽</span>
+                </div>
+
+                <div class="two-col" style="gap:1rem;">
+                  <div class="float-field">
+                    <input id="patient-name" class="input" type="text" name="name" autocomplete="name" required minlength="2" placeholder=" " data-error="name-err">
+                    <label for="patient-name">Имя</label>
+                    <div id="name-err" class="error-msg">Укажите имя (минимум 2 символа).</div>
+                  </div>
+                  <div class="float-field">
+                    <input id="patient-tel" class="input" type="tel" name="tel" inputmode="tel" autocomplete="tel" required pattern="[\+\d\s\-\(\)]{10,18}" placeholder=" " data-error="tel-err">
+                    <label for="patient-tel">Телефон</label>
+                    <div id="tel-err" class="error-msg">Введите корректный номер.</div>
+                  </div>
+                </div>
+
+                <fieldset class="field" style="border:0; padding:0;">
+                  <legend class="field-label mb-1">Свободное окно на завтра</legend>
+                  <div class="slot-row">
+                    <label class="slot-pill"><input type="radio" name="slot" value="10:30" checked><span>10:30</span></label>
+                    <label class="slot-pill"><input type="radio" name="slot" value="12:00"><span>12:00</span></label>
+                    <label class="slot-pill"><input type="radio" name="slot" value="15:30"><span>15:30</span></label>
+                    <label class="slot-pill"><input type="radio" name="slot" value="18:00"><span>18:00</span></label>
+                  </div>
+                </fieldset>
+
+                <div class="cluster" style="justify-content:space-between; align-items:flex-end;">
+                  <div class="consent-wrap">
+                    <label class="control-line">
+                      <input id="patient-consent" type="checkbox" required data-error="consent-err">
+                      <span>Согласие с <a href="#s-legal">политикой ПДн</a></span>
+                    </label>
+                    <div id="consent-err" class="error-msg">Подтвердите согласие на обработку данных.</div>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Подтвердить</button>
+                </div>
+                <div id="booking-status" class="mt-1" aria-live="polite"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. POPOVERS, DIALOG & NOTICES -->
+      <section class="spec-row" aria-labelledby="s-overlays">
+        <div class="spec-index">
+          <span class="spec-num">04 / Overlays</span>
+          <h2 id="s-overlays" class="spec-name">Поповеры, диалог и уведомления</h2>
+          <p class="spec-desc">Нативный Top Layer (`popover` и `dialog` через `commandfor`) и строгие статусные уведомления.</p>
+        </div>
+
+        <div class="spec-content">
+          <div class="surface-box">
+            <div class="sub-label">Интерактивные триггеры</div>
+            <div class="cluster">
+              <button type="button" class="btn btn-secondary" commandfor="ct-popover" command="toggle-popover">Состав 3D-диагностики</button>
+              <button type="button" class="btn btn-secondary" commandfor="actions-popover" command="toggle-popover">Действия с записью</button>
+              <button type="button" class="btn btn-primary" commandfor="confirm-dialog" command="show-modal">Модальное подтверждение</button>
+            </div>
+          </div>
+
+          <div class="spec-content" style="gap:0.65rem;">
+            <div class="notice">
+              <span>Снимки КТ сохраняются в вашей карте и доступны для скачивания в формате DICOM.</span>
+              <span class="notice-tag" style="color:var(--accent);">Инфо</span>
+            </div>
+            <div class="notice">
+              <span>Окно подтверждено: четверг, 16:30, Красный проспект, 42, кабинет 2.</span>
+              <span class="notice-tag" style="color:var(--status-ok);">Готово</span>
+            </div>
+            <div class="notice">
+              <span>Выбранное время 14:00 только что заняли. Доступен ближайший слот 15:30.</span>
+              <span class="notice-tag" style="color:var(--status-err);">Слот занят</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ct-popover" popover class="nd-popover">
+          <div class="cluster" style="justify-content:space-between; margin-block-end:0.75rem;">
+            <span class="meta-label">Первичный приём · 60 мин</span>
+            <button type="button" class="btn btn-ghost btn-sm" commandfor="ct-popover" command="hide-popover" aria-label="Закрыть">Закрыть</button>
+          </div>
+          <h3 class="t-h3 mb-1">Что входит в 3D-диагностику</h3>
+          <p class="text-muted mb-1">Конусно-лучевая КТ двух челюстей, фотопротокол улыбки, осмотр под увеличением и письменная смета с фиксацией цены.</p>
+          <strong>2 500 ₽ под ключ</strong>
+        </div>
+
+        <div id="actions-popover" popover class="nd-menu">
+          <button type="button" class="menu-item" commandfor="actions-popover" command="hide-popover"><span>Перенести время</span><span class="text-muted">→</span></button>
+          <button type="button" class="menu-item" commandfor="actions-popover" command="hide-popover"><span>Памятка подготовки</span><span class="text-muted">PDF</span></button>
+          <button type="button" class="menu-item" style="color:var(--status-err);" commandfor="actions-popover" command="hide-popover"><span>Отменить запись</span><span>×</span></button>
+        </div>
+
+        <dialog id="confirm-dialog" class="nd-dialog" aria-labelledby="dlg-title">
+          <div class="cluster" style="justify-content:space-between; margin-block-end:0.75rem;">
+            <span class="meta-label">Подтверждение записи</span>
+            <button type="button" class="btn btn-ghost btn-sm" commandfor="confirm-dialog" command="close">Закрыть</button>
+          </div>
+          <h3 id="dlg-title" class="t-h2 mb-1">Первичная 3D-диагностика</h3>
+          <p class="text-muted mb-1">Завтра, 16:30 · Ковалёв А.С. · Красный проспект, 42. Смета и план лечения выдаются на руки сразу после приёма.</p>
+          <div class="cluster mt-2" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" commandfor="confirm-dialog" command="close">Назад</button>
+            <button type="button" class="btn btn-primary" commandfor="confirm-dialog" command="close">Забронировать</button>
+          </div>
+        </dialog>
+      </section>
+
+      <!-- 05. DOMAIN COMPONENTS & SKELETON LOADERS -->
+      <section id="s-domain" class="spec-row" aria-labelledby="s-domain-title">
+        <div class="spec-index">
+          <span class="spec-num">05 / Domain &amp; States</span>
+          <h2 id="s-domain-title" class="spec-name">Доменные блоки и скелетон-лоадеры</h2>
+          <p class="spec-desc">Список услуг вместо однотипных карточек, профиль врача с монограммой и состояния загрузки при запросах расписания.</p>
+        </div>
+
+        <div class="spec-content">
+          <div class="editorial-grid">
+            <!-- Services List -->
+            <div>
+              <div class="sub-label">Услуги с ценой под ключ</div>
+              <div>
+                <div class="service-row">
+                  <div>
+                    <h3 class="t-h3">Керамические виниры E-max</h3>
+                    <span class="text-muted">Щадящая препаровка под микроскопом · 2 визита</span>
+                  </div>
+                  <div style="text-align:end;">
+                    <div class="t-h3">45 000 ₽</div>
+                    <span class="text-muted">за 1 единицу</span>
+                  </div>
+                </div>
+                <div class="service-row">
+                  <div>
+                    <h3 class="t-h3">Имплантация с 3D-шаблоном</h3>
+                    <span class="text-muted">Навигационная хирургия без разрезов · Straumann</span>
+                  </div>
+                  <div style="text-align:end;">
+                    <div class="t-h3">от 52 000 ₽</div>
+                    <span class="text-muted">под ключ</span>
+                  </div>
+                </div>
+                <div class="service-row">
+                  <div>
+                    <h3 class="t-h3">Бережная гигиена GBT</h3>
+                    <span class="text-muted">Тёплый ультразвук и мелкодисперсный AirFlow · 45 мин</span>
+                  </div>
+                  <div style="text-align:end;">
+                    <div class="t-h3">7 900 ₽</div>
+                    <span class="text-muted">фиксировано</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Doctor Card + Skeleton Loader -->
+            <div class="spec-content" style="gap:1.25rem;">
+              <div>
+                <div class="sub-label">Профиль врача</div>
+                <article class="doctor-panel">
+                  <div class="doctor-monogram" aria-hidden="true">АК</div>
+                  <div>
+                    <h3 class="t-h3">Ковалёв Андрей Сергеевич</h3>
+                    <div class="text-muted mb-1">Главврач / Ортопед-эстетист · стаж 14 лет</div>
+                    <div class="cluster" style="justify-content:space-between; margin-block-start:0.75rem;">
+                      <span class="status-line" style="color:var(--status-ok);"><span class="status-dot"></span>Сегодня 16:30</span>
+                      <button type="button" class="btn btn-secondary btn-sm">Выбрать окно</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div>
+                <div class="sub-label">Skeleton Loader (загрузка расписания)</div>
+                <div class="doctor-panel" aria-busy="true" aria-label="Загрузка профиля врача">
+                  <div class="skel" style="inline-size:72px; block-size:88px;"></div>
+                  <div style="display:grid; gap:0.55rem; align-content:center;">
+                    <div class="skel" style="inline-size:68%; block-size:16px;"></div>
+                    <div class="skel" style="inline-size:90%; block-size:13px;"></div>
+                    <div class="skel" style="inline-size:44%; block-size:28px; margin-block-start:0.25rem;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06. SYSTEM STATES: SKELETON, ERROR, EMPTY -->
+      <section class="spec-row" aria-labelledby="s-states">
+        <div class="spec-index">
+          <span class="spec-num">06 / System States</span>
+          <h2 id="s-states" class="spec-name">Скелетоны, ошибки и пустые состояния</h2>
+          <p class="spec-desc">Каждое состояние даёт пациенту точный контекст и одно понятное действие для выхода.</p>
+        </div>
+
+        <div class="spec-content">
+          <!-- Skeletons -->
+          <div class="two-col">
+            <div class="surface-box" aria-busy="true" aria-label="Загрузка списка услуг">
+              <div class="sub-label">Skeleton / Список услуг</div>
+              <div class="service-row">
+                <div style="display:grid; gap:0.45rem; inline-size:100%;">
+                  <div class="skel" style="inline-size:58%; block-size:16px;"></div>
+                  <div class="skel" style="inline-size:82%; block-size:12px;"></div>
+                </div>
+                <div class="skel" style="inline-size:74px; block-size:20px;"></div>
+              </div>
+              <div class="service-row" style="border-block-end:0; padding-block-end:0;">
+                <div style="display:grid; gap:0.45rem; inline-size:100%;">
+                  <div class="skel" style="inline-size:48%; block-size:16px;"></div>
+                  <div class="skel" style="inline-size:76%; block-size:12px;"></div>
+                </div>
+                <div class="skel" style="inline-size:74px; block-size:20px;"></div>
+              </div>
+            </div>
+
+            <div class="surface-box" aria-busy="true" aria-label="Загрузка свободных окон">
+              <div class="sub-label">Skeleton / Сетка свободных окон</div>
+              <div class="skel mb-1" style="inline-size:46%; block-size:14px;"></div>
+              <div class="slot-row mt-2">
+                <div class="skel" style="block-size:42px;"></div>
+                <div class="skel" style="block-size:42px;"></div>
+                <div class="skel" style="block-size:42px;"></div>
+                <div class="skel" style="block-size:42px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error States -->
+          <div class="two-col">
+            <div class="state-box state-box--error" role="alert">
+              <span class="state-code">Ошибка 503 · Расписание</span>
+              <h3 class="t-h3">Не удалось загрузить свободные окна</h3>
+              <p class="text-muted">Сервер клиники временно не отвечает. Повторите запрос или запишитесь по телефону +7 (383) 000-00-00.</p>
+              <div class="cluster mt-1">
+                <button type="button" class="btn btn-secondary btn-sm">Повторить запрос</button>
+              </div>
+            </div>
+
+            <div class="state-box state-box--error" role="alert">
+              <span class="state-code">Конфликт 409 · Бронирование</span>
+              <h3 class="t-h3">Окно 16:30 только что заняли</h3>
+              <p class="text-muted">Другой пациент завершил запись на это время на несколько секунд раньше.</p>
+              <div class="cluster mt-1">
+                <button type="button" class="btn btn-primary btn-sm">Выбрать 17:15</button>
+                <button type="button" class="btn btn-ghost btn-sm">Другой день</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty States -->
+          <div class="two-col">
+            <div class="state-box">
+              <span class="state-code">Empty · Поиск и фильтры</span>
+              <h3 class="t-h3">По запросу «брекеты» ничего не найдено</h3>
+              <p class="text-muted">Мы работаем на прозрачных элайнерах вместо классических брекетов. Сбросьте фильтр или посмотрите раздел ортодонтии.</p>
+              <div class="cluster mt-1">
+                <button type="button" class="btn btn-secondary btn-sm">Сбросить фильтры</button>
+              </div>
+            </div>
+
+            <div class="state-box">
+              <span class="state-code">Empty · Расписание и ЛК</span>
+              <h3 class="t-h3">На 26 ноября все окна заняты</h3>
+              <p class="text-muted">Ближайшее свободное время у д-ра Ковалёва открыто на следующий день.</p>
+              <div class="cluster mt-1">
+                <button type="button" class="btn btn-primary btn-sm">Открыть 27 ноября</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07. MEDIA, DATA & PHOSPHOR ICONS -->
+      <section class="spec-row" aria-labelledby="s-media">
+        <div class="spec-index">
+          <span class="spec-num">07 / Media &amp; Data</span>
+          <h2 id="s-media" class="spec-name">Карусель, видео, аватары, таблица, списки и Phosphor</h2>
+          <p class="spec-desc">Медиаконтейнеры без декоративного шума, таблица прайса с табличными цифрами и иконки Phosphor (regular).</p>
+        </div>
+
+        <div class="spec-content">
+          <!-- Carousel + Video Player -->
+          <div class="two-col">
+            <div>
+              <div class="sub-label">Карусель фотографий клиники</div>
+              <div id="clinic-carousel" class="carousel" aria-roledescription="carousel" aria-label="Интерьеры и кабинеты NORDENT">
+                <div class="carousel-stage">
+                  <div class="carousel-slide" data-active="true">
+                    <span class="meta-label">01 / Ресепшен и зона ожидания</span>
+                    <div>
+                      <h3 class="t-h3">Тихий центр, Красный проспект, 42</h3>
+                      <span class="text-muted">Без регистратуры и живой очереди</span>
+                    </div>
+                  </div>
+                  <div class="carousel-slide" data-active="false">
+                    <span class="meta-label">02 / Кабинет 3D-диагностики</span>
+                    <div>
+                      <h3 class="t-h3">Конусно-лучевой томограф на месте</h3>
+                      <span class="text-muted">Готовый снимок за 3 минуты</span>
+                    </div>
+                  </div>
+                  <div class="carousel-slide" data-active="false">
+                    <span class="meta-label">03 / Операционная под микроскопом</span>
+                    <div>
+                      <h3 class="t-h3">Оптика Zeiss 20× и лечение во сне</h3>
+                      <span class="text-muted">Контроль каждого этапа под увеличением</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="carousel-bar">
+                  <span id="carousel-counter" class="meta-label">1 / 3</span>
+                  <div class="cluster" style="gap:0.4rem;">
+                    <button type="button" class="btn btn-square btn-sm" id="carousel-prev" aria-label="Предыдущий слайд"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-square btn-sm" id="carousel-next" aria-label="Следующий слайд"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="sub-label">Видеоплеер (презентация клиники)</div>
+              <div class="video-box">
+                <div class="video-screen">
+                  <div style="text-align:center; display:grid; gap:0.5rem; justify-items:center;">
+                    <button type="button" id="video-play-btn" class="btn btn-square" style="border-radius:50%; background:var(--paper); color:var(--ink-light); border:0;" aria-label="Воспроизвести видео">
+                      <i class="ph ph-play" aria-hidden="true"></i>
+                    </button>
+                    <span id="video-state-label" class="meta-label" style="color:var(--ink-muted-dark);">Экскурсия по клинике · 01:45</span>
+                  </div>
+                </div>
+                <div class="video-bar">
+                  <span class="meta-label">00:40</span>
+                  <div class="video-progress" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100"><div class="video-progress-fill"></div></div>
+                  <span class="meta-label">01:45</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Avatars + Lists -->
+          <div class="two-col">
+            <div class="surface-box">
+              <div class="sub-label">Аватарки юзеров и команды</div>
+              <div class="cluster mb-1">
+                <div class="avatar-u avatar-u--sm">АК</div>
+                <div class="avatar-u">МС<span class="status-dot" title="Онлайн"></span></div>
+                <div class="avatar-u avatar-u--lg">ЕВ</div>
+              </div>
+              <div class="cluster mt-2">
+                <div class="avatar-group" aria-label="Команда врачей">
+                  <div class="avatar-u">АК</div>
+                  <div class="avatar-u">МС</div>
+                  <div class="avatar-u">ЕВ</div>
+                  <div class="avatar-u">+2</div>
+                </div>
+                <span class="text-muted">Консилиум по плану лечения</span>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="sub-label">Списки (подготовка и этапы)</div>
+              <div class="two-col" style="gap:1rem;">
+                <ul class="nd-list nd-list--bullet">
+                  <li>Снять украшения перед КТ</li>
+                  <li>Не есть за 6 часов до седации</li>
+                  <li>Взять паспорт на первый визит</li>
+                </ul>
+                <ol class="nd-list nd-list--ordered">
+                  <li>3D-снимок и фотопротокол</li>
+                  <li>Фиксированная смета</li>
+                  <li>Лечение по графику</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div>
+            <div class="sub-label">Таблица прайса и расписания</div>
+            <div class="table-wrap">
+              <table class="nd-table">
+                <thead>
+                  <tr>
+                    <th>Услуга</th>
+                    <th>Врач</th>
+                    <th>Статус</th>
+                    <th class="num">Длительность</th>
+                    <th class="num">Стоимость</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Первичная 3D-диагностика + КТ</td>
+                    <td>Ковалёв А.С.</td>
+                    <td><span class="status-line" style="color:var(--status-ok);"><span class="status-dot"></span>Свободно</span></td>
+                    <td class="num">60 мин</td>
+                    <td class="num">2 500 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Керамический винир E-max</td>
+                    <td>Ковалёв А.С.</td>
+                    <td><span class="status-line" style="color:var(--status-ok);"><span class="status-dot"></span>По записи</span></td>
+                    <td class="num">90 мин</td>
+                    <td class="num">45 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Бережная гигиена GBT</td>
+                    <td>Соколова М.И.</td>
+                    <td><span class="status-line" style="color:var(--status-warn);"><span class="status-dot"></span>2 окна</span></td>
+                    <td class="num">45 мин</td>
+                    <td class="num">7 900 ₽</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Phosphor Icons -->
+          <div>
+            <div class="sub-label">Иконки · Phosphor Icons (ph)</div>
+            <div class="icon-grid">
+              <div class="icon-cell"><i class="ph ph-tooth" aria-hidden="true"></i><span>ph-tooth</span></div>
+              <div class="icon-cell"><i class="ph ph-calendar" aria-hidden="true"></i><span>ph-calendar</span></div>
+              <div class="icon-cell"><i class="ph ph-clock" aria-hidden="true"></i><span>ph-clock</span></div>
+              <div class="icon-cell"><i class="ph ph-phone" aria-hidden="true"></i><span>ph-phone</span></div>
+              <div class="icon-cell"><i class="ph ph-map-pin" aria-hidden="true"></i><span>ph-map-pin</span></div>
+              <div class="icon-cell"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>ph-magnifying-glass</span></div>
+              <div class="icon-cell"><i class="ph ph-shield-check" aria-hidden="true"></i><span>ph-shield-check</span></div>
+              <div class="icon-cell"><i class="ph ph-user" aria-hidden="true"></i><span>ph-user</span></div>
+              <div class="icon-cell"><i class="ph ph-play" aria-hidden="true"></i><span>ph-play</span></div>
+              <div class="icon-cell"><i class="ph ph-file-pdf" aria-hidden="true"></i><span>ph-file-pdf</span></div>
+              <div class="icon-cell"><i class="ph ph-caret-right" aria-hidden="true"></i><span>ph-caret-right</span></div>
+              <div class="icon-cell"><i class="ph ph-x" aria-hidden="true"></i><span>ph-x</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08. EXTENDED COMPONENTS -->
+      <section class="spec-row" aria-labelledby="s-ext">
+        <div class="spec-index">
+          <span class="spec-num">08 / Extended</span>
+          <h2 id="s-ext" class="spec-name">FAQ, календарь, тост, до/после, тултип, загрузка, drawer и таймлайн</h2>
+          <p class="spec-desc">Недостающие прикладные паттерны для карточки услуги, загрузки снимков КТ и мобильной навигации.</p>
+        </div>
+
+        <div class="spec-content">
+          <div class="two-col">
+            <!-- Accordion FAQ -->
+            <div>
+              <div class="sub-label">Accordion / FAQ</div>
+              <div class="accordion">
+                <details open>
+                  <summary>Можно ли сделать КТ и консультацию за один визит?</summary>
+                  <div class="accordion-body">Да, томограф находится в клинике. Снимок готов через 3 минуты, и врач сразу составляет письменную смету.</div>
+                </details>
+                <details>
+                  <summary>Как работает рассрочка 0%?</summary>
+                  <div class="accordion-body">Оформляется на месте по паспорту на срок от 3 до 24 месяцев без переплат и скрытых комиссий.</div>
+                </details>
+                <details>
+                  <summary>Какая гарантия на виниры E-max?</summary>
+                  <div class="accordion-body">5 лет при условии прохождения профилактической гигиены GBT раз в 6 месяцев.</div>
+                </details>
+              </div>
+            </div>
+
+            <!-- Mini Calendar -->
+            <div class="surface-box">
+              <div class="sub-label">Date Picker / Ноябрь 2026</div>
+              <div class="cal-grid" role="group" aria-label="Выбор даты приёма">
+                <div class="cal-head">Пн</div><div class="cal-head">Вт</div><div class="cal-head">Ср</div><div class="cal-head">Чт</div><div class="cal-head">Пт</div><div class="cal-head">Сб</div><div class="cal-head">Вс</div>
+                <button type="button" class="cal-day" disabled>23</button>
+                <button type="button" class="cal-day" disabled>24</button>
+                <button type="button" class="cal-day" aria-pressed="false" data-cal-day>25</button>
+                <button type="button" class="cal-day" aria-pressed="true" data-cal-day>26</button>
+                <button type="button" class="cal-day" aria-pressed="false" data-cal-day>27</button>
+                <button type="button" class="cal-day" aria-pressed="false" data-cal-day>28</button>
+                <button type="button" class="cal-day" disabled>29</button>
+              </div>
+              <div id="cal-selected" class="text-muted mt-1">Выбрано: 26 ноября, четверг</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <!-- Before / After Slider -->
+            <div>
+              <div class="sub-label">Before / After Slider</div>
+              <div id="ba-slider" class="ba-wrap" style="--ba-pos: 50%;">
+                <div class="ba-layer ba-before">До · сколы и дисколорит</div>
+                <div class="ba-layer ba-after">После · 6 виниров E-max BL3</div>
+                <div class="ba-divider" aria-hidden="true"></div>
+                <input id="ba-range" class="ba-range" type="range" min="10" max="90" value="50" aria-label="Сравнение до и после">
+              </div>
+            </div>
+
+            <!-- File Upload Dropzone -->
+            <div>
+              <div class="sub-label">File Upload / Загрузка КТ</div>
+              <label class="dropzone" for="ct-upload">
+                <i class="ph ph-upload-simple" style="font-size:1.35rem;" aria-hidden="true"></i>
+                <span style="font-size:0.84375rem; font-weight:500;">Перетащите снимок КТ или выберите файл</span>
+                <span id="upload-name" class="text-muted">DICOM, PDF, JPG до 50 МБ</span>
+                <input id="ct-upload" type="file" accept=".dcm,.pdf,.jpg,.jpeg,.png" class="visually-hidden">
+              </label>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <!-- Timeline -->
+            <div class="surface-box">
+              <div class="sub-label">Timeline / Этапы лечения</div>
+              <ol class="timeline">
+                <li class="tl-item"><strong>Визит 1 · 3D-диагностика</strong><div class="text-muted">КТ, фотопротокол и цифровой дизайн улыбки</div></li>
+                <li class="tl-item"><strong>Визит 2 · Примерка макета</strong><div class="text-muted">Тест будущей формы зубов без обточки</div></li>
+                <li class="tl-item"><strong>Визит 3 · Фиксация</strong><div class="text-muted">Установка керамики E-max под микроскопом</div></li>
+              </ol>
+            </div>
+
+            <!-- Tooltip + Toast + Drawer Triggers -->
+            <div class="surface-box">
+              <div class="sub-label">Tooltip, Toast и Drawer</div>
+              <p class="text-muted mb-1">
+                Наведите на термин:
+                <span class="tip-trigger" tabindex="0">КЛКТ
+                  <span class="tip-bubble" role="tooltip">Конусно-лучевая компьютерная томография с низкой лучевой нагрузкой.</span>
+                </span>
+                или
+                <span class="tip-trigger" tabindex="0">E-max
+                  <span class="tip-bubble" role="tooltip">Прессованная стеклокерамика с естественной прозрачностью эмали.</span>
+                </span>
+              </p>
+              <div class="cluster mt-2">
+                <button type="button" id="show-toast-btn" class="btn btn-secondary btn-sm">Показать Toast</button>
+                <button type="button" class="btn btn-primary btn-sm" commandfor="plan-drawer" command="show-modal">Открыть Drawer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <dialog id="plan-drawer" class="nd-drawer" aria-labelledby="drawer-title">
+          <div class="cluster" style="justify-content:space-between; margin-block-end:1.25rem;">
+            <span class="meta-label">План лечения</span>
+            <button type="button" class="btn btn-ghost btn-sm" commandfor="plan-drawer" command="close">Закрыть</button>
+          </div>
+          <h3 id="drawer-title" class="t-h2 mb-1">Предварительная смета</h3>
+          <p class="text-muted mb-1">Выбранные процедуры сохраняются на время сессии.</p>
+          <div class="service-row">
+            <div><div class="t-h3">3D-диагностика + КТ</div><span class="text-muted">60 мин</span></div>
+            <strong>2 500 ₽</strong>
+          </div>
+          <div class="cluster mt-2">
+            <button type="button" class="btn btn-primary" style="inline-size:100%;" commandfor="plan-drawer" command="close">Перейти к записи</button>
+          </div>
+        </dialog>
+      </section>
+    </main>
+
+    <div id="toast-rack" class="toast-rack" aria-live="polite"></div>
+
+    <!-- LEGAL & CLINIC DETAILS -->
+    <footer id="s-legal" class="legal-strip">
+      <span>ООО «НОРДЕНТ» · Новосибирск, Красный проспект, 42 · Лицензия № Л041-01125-54/00000000</span>
+      <nav class="legal-links" aria-label="Юридическая информация">
+        <a href="#s-legal">Политика конфиденциальности</a>
+        <a href="#s-legal">Условия использования</a>
+        <a href="#s-legal">Согласие на обработку ПДн</a>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Conditional Polyfills -->
+  <script type="module">
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      import('https://esm.run/invokers-polyfill');
+    }
+    if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+      import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js');
+    }
+  </script>
+
+  <script>
+    // 1. Theme Switcher synced with <meta name="color-scheme">
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const buttons = document.querySelectorAll('[data-theme-choice]');
+      const syncButtons = (val) => {
+        buttons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === val)));
+      };
+      syncButtons(meta.content);
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.themeChoice;
+          meta.content = next;
+          syncButtons(next);
+          try {
+            if (next === 'light dark') localStorage.removeItem('nordent-color-scheme');
+            else localStorage.setItem('nordent-color-scheme', next);
+          } catch {}
+        });
+      });
+    })();
+
+    // 2. Tags & Tabs
+    document.querySelectorAll('[data-tag]').forEach((tag) => {
+      tag.addEventListener('click', () => {
+        tag.setAttribute('aria-pressed', String(tag.getAttribute('aria-pressed') !== 'true'));
+      });
+    });
+
+    document.querySelectorAll('[data-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tab.parentElement.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', 'false'));
+        tab.setAttribute('aria-selected', 'true');
+      });
+    });
+
+    // 3. Live Service Price & Duration Sync
+    (() => {
+      const select = document.getElementById('demo-service');
+      const summary = document.getElementById('demo-summary');
+      if (!select || !summary) return;
+      select.addEventListener('change', () => {
+        const opt = select.selectedOptions[0];
+        summary.textContent = `Длительность: ${opt.dataset.time} · Фиксированная цена: ${opt.dataset.price}`;
+      });
+    })();
+
+    // 4. Search Autosuggest
+    (() => {
+      const input = document.getElementById('clinic-search');
+      const box = document.getElementById('suggest-box');
+      if (!input || !box) return;
+      const rows = [
+        { title: '3D-диагностика + КТ', meta: '2 500 ₽' },
+        { title: 'Ковалёв А.С. / Ортопед', meta: 'стаж 14 лет' },
+        { title: 'Виниры E-max', meta: '45 000 ₽' },
+        { title: 'Имплантация с 3D-шаблоном', meta: 'от 52 000 ₽' },
+        { title: 'Бережная гигиена GBT', meta: '7 900 ₽' }
+      ];
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        const matches = q ? rows.filter((r) => r.title.toLowerCase().includes(q)) : rows.slice(0, 3);
+        box.replaceChildren();
+        if (!matches.length) {
+          const empty = document.createElement('div');
+          empty.className = 'suggest-btn text-muted';
+          empty.textContent = 'Совпадений не найдено';
+          box.append(empty);
+          return;
+        }
+        matches.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'suggest-btn';
+          const left = document.createElement('span');
+          left.textContent = item.title;
+          const right = document.createElement('span');
+          right.className = 'text-muted';
+          right.textContent = item.meta;
+          btn.append(left, right);
+          btn.addEventListener('click', () => { input.value = item.title; });
+          box.append(btn);
+        });
+      });
+    })();
+
+    // 5. Accessible Form Validation
+    (() => {
+      const form = document.getElementById('booking-form');
+      const statusBox = document.getElementById('booking-status');
+      const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+      const dirty = new WeakMap();
+
+      const linkError = (el, shown) => {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      };
+
+      const syncControl = (el) => {
+        if (!el.matches?.('input, select, textarea')) return;
+        const invalid = supportsUserInvalid
+          ? el.matches(':user-invalid')
+          : Boolean(dirty.get(el)?.interacted && !el.validity.valid);
+        if (!supportsUserInvalid && dirty.get(el)?.interacted) {
+          el.classList.toggle('user-invalid-fallback', !el.validity.valid);
+        }
+        el.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+        linkError(el, invalid);
+      };
+
+      form.querySelectorAll('input, select, textarea').forEach((el) => el.setAttribute('aria-invalid', 'false'));
+
+      form.addEventListener('blur', (e) => {
+        dirty.set(e.target, { interacted: true });
+        syncControl(e.target);
+      }, true);
+
+      form.addEventListener('input', (e) => {
+        if (e.target.getAttribute('aria-invalid') === 'true' || dirty.get(e.target)?.interacted) {
+          syncControl(e.target);
+        }
+      });
+
+      form.addEventListener('change', (e) => {
+        dirty.set(e.target, { interacted: true });
+        syncControl(e.target);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!form.checkValidity()) {
+          form.querySelectorAll('input, select, textarea').forEach((el) => {
+            dirty.set(el, { interacted: true });
+            syncControl(el);
+          });
+          form.querySelector(':invalid')?.focus();
+          statusBox.replaceChildren();
+          return;
+        }
+        const slot = form.querySelector('input[name="slot"]:checked')?.value || '10:30';
+        const notice = document.createElement('div');
+        notice.className = 'notice';
+        notice.textContent = `Запись сформирована (демо): завтра в ${slot}, Красный проспект, 42.`;
+        statusBox.replaceChildren(notice);
+      });
+    })();
+
+    // 6. Carousel & Video Player Demo
+    (() => {
+      const slides = [...document.querySelectorAll('#clinic-carousel .carousel-slide')];
+      const counter = document.getElementById('carousel-counter');
+      let idx = 0;
+      const renderSlide = () => {
+        slides.forEach((s, i) => s.setAttribute('data-active', String(i === idx)));
+        if (counter) counter.textContent = `${idx + 1} / ${slides.length}`;
+      };
+      document.getElementById('carousel-prev')?.addEventListener('click', () => {
+        idx = (idx - 1 + slides.length) % slides.length;
+        renderSlide();
+      });
+      document.getElementById('carousel-next')?.addEventListener('click', () => {
+        idx = (idx + 1) % slides.length;
+        renderSlide();
+      });
+
+      const playBtn = document.getElementById('video-play-btn');
+      const videoLabel = document.getElementById('video-state-label');
+      let playing = false;
+      playBtn?.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.innerHTML = playing
+          ? '<i class="ph ph-pause" aria-hidden="true"></i>'
+          : '<i class="ph ph-play" aria-hidden="true"></i>';
+        if (videoLabel) {
+          videoLabel.textContent = playing ? 'Воспроизведение · 00:40 / 01:45' : 'Экскурсия по клинике · 01:45';
+        }
+      });
+    })();
+
+    // 7. Extended Components: Calendar, Before/After, Dropzone & Toast
+    (() => {
+      const calLabel = document.getElementById('cal-selected');
+      document.querySelectorAll('[data-cal-day]').forEach((day) => {
+        day.addEventListener('click', () => {
+          document.querySelectorAll('[data-cal-day]').forEach((d) => d.setAttribute('aria-pressed', 'false'));
+          day.setAttribute('aria-pressed', 'true');
+          if (calLabel) calLabel.textContent = `Выбрано: ${day.textContent.trim()} ноября`;
+        });
+      });
+
+      const baWrap = document.getElementById('ba-slider');
+      const baRange = document.getElementById('ba-range');
+      baRange?.addEventListener('input', () => {
+        baWrap?.style.setProperty('--ba-pos', `${baRange.value}%`);
+      });
+
+      const uploadInput = document.getElementById('ct-upload');
+      const uploadName = document.getElementById('upload-name');
+      uploadInput?.addEventListener('change', () => {
+        const file = uploadInput.files?.[0];
+        if (file && uploadName) {
+          const mb = (file.size / (1024 * 1024)).toFixed(2);
+          uploadName.textContent = `Выбран файл: ${file.name} (${mb} МБ)`;
+        }
+      });
+
+      const rack = document.getElementById('toast-rack');
+      document.getElementById('show-toast-btn')?.addEventListener('click', () => {
+        if (!rack) return;
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        const msg = document.createElement('span');
+        msg.textContent = 'Адрес клиники скопирован в буфер';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn btn-ghost btn-sm';
+        close.style.color = 'inherit';
+        close.textContent = '×';
+        close.addEventListener('click', () => toast.remove());
+        toast.append(msg, close);
+        rack.append(toast);
+        setTimeout(() => toast.remove(), 3500);
+      });
+    })();
+  </script>
+</body>
+</html>
