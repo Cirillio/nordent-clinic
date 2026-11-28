@@ -1,6 +1,8 @@
 # AGENTS.md — правила проекта NORDENT
 
 Перед началом любой задачи изучи контекст в `.agent-context/`:
+- `.agent-context/rules/working-mode.md` — учебный режим, границы самостоятельной работы и язык объяснений.
+- `.agent-context/general/06-current-state.md` — актуальная реализация, проверки, ограничения и следующий шаг.
 - `.agent-context/rules/design-and-ui.md` — визуальная система, палитра, запреты и UI-состояния.
 - `.agent-context/rules/code-and-architecture.md` — стек, монорепо, правила фронта, бэка и Git.
 - `.agent-context/tasks/roadmap.md` — текущий этап и задачи.

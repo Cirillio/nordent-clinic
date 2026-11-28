@@ -1,9 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using Nordent.Api.Data;
+using Nordent.Api.Services;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
+builder.Services.AddScoped<ServiceCatalogService>();
+
+// Получает подключение из конфигурации, чтобы окружения не зависели от секретов в коде.
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException("ConnectionStrings:DefaultConnection must be configured.");
+    }
+
+    options.UseSqlServer(connectionString);
+});
 
 builder.Services.AddCors(options =>
 {
@@ -31,6 +48,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors();
 app.MapHealthChecks("/health");
+app.MapControllers();
 
 app.MapGet("/api/ping", () => Results.Ok(new
 {
