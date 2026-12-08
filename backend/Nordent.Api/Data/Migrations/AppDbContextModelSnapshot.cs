@@ -22,6 +22,51 @@ namespace Nordent.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Nordent.Api.Entities.Doctor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Specialty")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Doctors", (string)null);
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorService", b =>
+                {
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.HasKey("DoctorId", "ServiceId");
+
+                    b.HasIndex("ServiceId", "DoctorId");
+
+                    b.ToTable("DoctorServices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorServices_DurationMinutes", "[DurationMinutes] > 0 AND [DurationMinutes] % 15 = 0");
+                        });
+                });
+
             modelBuilder.Entity("Nordent.Api.Entities.Service", b =>
                 {
                     b.Property<Guid>("Id")
@@ -54,6 +99,25 @@ namespace Nordent.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_Services_Price", "[Price] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorService", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Nordent.Api.Entities.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Service");
                 });
 #pragma warning restore 612, 618
         }
