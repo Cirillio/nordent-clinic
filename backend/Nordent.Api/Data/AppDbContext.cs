@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Service> Services => Set<Service>();
     public DbSet<Doctor> Doctors => Set<Doctor>();
     public DbSet<DoctorService> DoctorServices => Set<DoctorService>();
+    public DbSet<Room> Rooms => Set<Room>();
 
     // Подключает правила хранения сущностей к модели контекста.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -18,5 +19,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new ServiceConfiguration());
         modelBuilder.ApplyConfiguration(new DoctorConfiguration());
         modelBuilder.ApplyConfiguration(new DoctorServiceConfiguration());
+        modelBuilder.ApplyConfiguration(new RoomConfiguration());
     }
 }

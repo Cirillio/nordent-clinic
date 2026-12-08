@@ -67,6 +67,25 @@ namespace Nordent.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Nordent.Api.Entities.Room", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Rooms", (string)null);
+                });
+
             modelBuilder.Entity("Nordent.Api.Entities.Service", b =>
                 {
                     b.Property<Guid>("Id")
