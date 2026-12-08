@@ -68,3 +68,11 @@ make logs
 - [Архитектурные решения (ADR)](./.agent-context/general/03-architecture-decisions.md)
 - [Дорожная карта (Roadmap)](./.agent-context/tasks/roadmap.md)
 - [Витрина дизайн-системы (HTML UI Kit)](./.agent-context/general/ui-kit/nordent-design-system.html)
+
+## Учебный API расписания
+
+`GET /api/doctors?serviceId=<guid>` возвращает активных врачей для активной услуги. Без `serviceId` возвращаются все активные врачи. Учебные имена врачей вымышлены.
+
+`GET /api/slots?doctorId=<guid>&serviceId=<guid>&date=2030-01-15` возвращает варианты по рабочим интервалам с шагом 15 минут в `Asia/Novosibirsk`. Ответ содержит `availabilityScope: "scheduleOnly"`: существующие записи и удержания пока не учитываются, поэтому это не подтверждение доступности. Интервалы на 15 января 2030 года демонстрационные.
+
+Интеграционная проверка создаёт и удаляет отдельную временную базу в запущенном Compose SQL Server. Из корня репозитория: `node backend/tests/integration.mjs`. Требуются Node.js, Docker Compose и .NET SDK с восстановленным локальным `dotnet-ef` (`dotnet tool restore`). Если `dotnet` не находится в PATH, укажите путь в `NORDENT_DOTNET` и при необходимости `DOTNET_ROOT`.

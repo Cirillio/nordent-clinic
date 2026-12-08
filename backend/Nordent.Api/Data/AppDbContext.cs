@@ -18,5 +18,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new ServiceConfiguration());
         modelBuilder.ApplyConfiguration(new DoctorConfiguration());
         modelBuilder.ApplyConfiguration(new DoctorServiceConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorWorkIntervalConfiguration());
     }
 }

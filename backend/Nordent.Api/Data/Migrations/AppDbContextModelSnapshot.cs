@@ -56,6 +56,38 @@ namespace Nordent.Api.Data.Migrations
                     b.ToTable("DoctorServices", (string)null);
                 });
 
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorWorkInterval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId", "Date", "StartTime");
+
+                    b.ToTable("DoctorWorkIntervals", null, t =>
+                        {
+                            t.HasTrigger("TR_DoctorWorkIntervals_NoOverlap");
+
+                            t.HasCheckConstraint("CK_DoctorWorkIntervals_TimeOrder", "[StartTime] < [EndTime]");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("Nordent.Api.Entities.Service", b =>
                 {
                     b.Property<Guid>("Id")
@@ -101,6 +133,15 @@ namespace Nordent.Api.Data.Migrations
                     b.HasOne("Nordent.Api.Entities.Service", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorWorkInterval", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.Doctor", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -11,12 +11,13 @@ public sealed class DoctorsController(DoctorCatalogService catalog, ILogger<Doct
 {
     [HttpGet]
     [ProducesResponseType(typeof(List<DoctorResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
-    public async Task<ActionResult<List<DoctorResponse>>> GetAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<List<DoctorResponse>>> GetAsync([FromQuery] Guid? serviceId, CancellationToken cancellationToken)
     {
         try
         {
-            return Ok(await catalog.GetActiveAsync(cancellationToken));
+            return Ok(await catalog.GetActiveAsync(serviceId, cancellationToken));
         }
         catch (SqlException exception)
         {

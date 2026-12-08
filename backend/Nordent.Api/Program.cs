@@ -10,6 +10,7 @@ builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
 builder.Services.AddScoped<ServiceCatalogService>();
 builder.Services.AddScoped<DoctorCatalogService>();
+builder.Services.AddScoped<ScheduleSlotsService>();
 
 // Получает подключение из конфигурации, чтобы окружения не зависели от секретов в коде.
 builder.Services.AddDbContext<AppDbContext>(options =>
