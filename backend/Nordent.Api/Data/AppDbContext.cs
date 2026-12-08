@@ -8,11 +8,15 @@ namespace Nordent.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Service> Services => Set<Service>();
+    public DbSet<Doctor> Doctors => Set<Doctor>();
+    public DbSet<DoctorService> DoctorServices => Set<DoctorService>();
 
     // Подключает правила хранения сущностей к модели контекста.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfiguration(new ServiceConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorServiceConfiguration());
     }
 }
