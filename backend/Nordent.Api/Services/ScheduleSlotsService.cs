@@ -32,6 +32,22 @@ public sealed class ScheduleSlotsService(AppDbContext db)
                 if (intervals[index].StartTime < intervals[index - 1].EndTime)
                     throw new InvalidOperationException("Overlapping work intervals detected.");
             }
+            // Интервал суток задаётся местным временем клиники, записи хранятся в UTC.
+            var localDayStart = date.ToDateTime(TimeOnly.MinValue);
+            var localDayEnd = date.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            if (Zone.IsInvalidTime(localDayStart) || Zone.IsAmbiguousTime(localDayStart) ||
+                Zone.IsInvalidTime(localDayEnd) || Zone.IsAmbiguousTime(localDayEnd))
+                throw new InvalidOperationException("Ambiguous or invalid schedule day boundary.");
+
+            var dayStart = new DateTimeOffset(localDayStart, Zone.GetUtcOffset(localDayStart)).ToUniversalTime();
+            var dayEnd = new DateTimeOffset(localDayEnd, Zone.GetUtcOffset(localDayEnd)).ToUniversalTime();
+            var busy = await db.Set<Booking>()
+                .Where(booking => booking.DoctorId == doctorId &&
+                    booking.Status == BookingStatus.Confirmed &&
+                    booking.StartAtUtc < dayEnd && booking.EndAtUtc > dayStart)
+                .Select(booking => new { booking.StartAtUtc, booking.EndAtUtc })
+                .ToListAsync(cancellationToken);
+
             foreach (var interval in intervals)
             {
                 var minutes = (int)Math.Ceiling(interval.StartTime.ToTimeSpan().TotalMinutes / 15) * 15;
@@ -44,15 +60,18 @@ public sealed class ScheduleSlotsService(AppDbContext db)
                     if (!Zone.IsInvalidTime(start) && !Zone.IsInvalidTime(end) &&
                         !Zone.IsAmbiguousTime(start) && !Zone.IsAmbiguousTime(end))
                     {
-                        slots.Add(new ScheduleSlotResponse(
-                            new DateTimeOffset(start, Zone.GetUtcOffset(start)),
-                            new DateTimeOffset(end, Zone.GetUtcOffset(end))));
+                        var startAt = new DateTimeOffset(start, Zone.GetUtcOffset(start));
+                        var endAt = new DateTimeOffset(end, Zone.GetUtcOffset(end));
+                        // Полуоткрытые интервалы: приём, заканчивающийся в начале окна,
+                        // не пересекается с ним.
+                        if (!busy.Any(booking => booking.StartAtUtc < endAt && booking.EndAtUtc > startAt))
+                            slots.Add(new ScheduleSlotResponse(startAt, endAt));
                     }
                     minutes += 15;
                 }
             }
         }
-        return new SlotsResponse(ClinicTimeZone, "scheduleOnly",
-            "Предварительные окна по расписанию: записи и удержания не проверяются.", slots);
+        return new SlotsResponse(ClinicTimeZone, "scheduleAndBookings",
+            "Окна рассчитаны по расписанию и текущим записям; удержания не проверяются, доступность может измениться.", slots);
     }
 }

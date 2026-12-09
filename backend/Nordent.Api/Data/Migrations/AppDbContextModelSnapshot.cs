@@ -22,6 +22,57 @@ namespace Nordent.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Nordent.Api.Entities.Booking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("EndAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PatientName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PatientPhone")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("StartAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("DoctorId", "StartAtUtc", "EndAtUtc");
+
+                    b.ToTable("Bookings", null, t =>
+                        {
+                            t.HasTrigger("TR_Bookings_NoOverlap");
+
+                            t.HasCheckConstraint("CK_Bookings_Status", "[Status] IN (2, 3)");
+
+                            t.HasCheckConstraint("CK_Bookings_TimeOrder", "[StartAtUtc] < [EndAtUtc]");
+
+                            t.HasCheckConstraint("CK_Bookings_Utc", "DATEPART(TZOFFSET, [StartAtUtc]) = 0 AND DATEPART(TZOFFSET, [EndAtUtc]) = 0");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("Nordent.Api.Entities.Doctor", b =>
                 {
                     b.Property<Guid>("Id")
@@ -120,6 +171,21 @@ namespace Nordent.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_Services_Price", "[Price] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.Booking", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.Doctor", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Nordent.Api.Entities.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Nordent.Api.Entities.DoctorService", b =>
