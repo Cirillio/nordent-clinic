@@ -1,4 +1,6 @@
 using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Nordent.Api.Contracts.Bookings;
 using Nordent.Api.Data;
@@ -27,15 +29,31 @@ public sealed class BookingCreationService(AppDbContext db)
     // Все проверки и запись находятся в одной транзакции. Блокировка врача
     // сериализует создание записей для одного врача, а Serializable удерживает
     // прочитанные строки и диапазоны расписания до завершения транзакции.
-    public async Task<BookingResponse?> CreateAsync(CreateBookingRequest request, CancellationToken cancellationToken)
+    public async Task<BookingResponse?> CreateAsync(CreateBookingRequest request, Guid idempotencyKey, CancellationToken cancellationToken)
     {
         var doctorId = request.DoctorId!.Value;
         var serviceId = request.ServiceId!.Value;
         var start = request.StartAt!.Value;
         var localStart = start.DateTime;
+        var startUtc = start.ToUniversalTime();
+        var patientName = request.PatientName!.Trim();
+        var patientPhone = request.PatientPhone!.Trim();
+        var digest = RequestDigest(doctorId, serviceId, startUtc, patientName, patientPhone);
         var date = DateOnly.FromDateTime(localStart);
         var time = TimeOnly.FromDateTime(localStart);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        // Lock even an absent key via the primary-key range before locking a doctor.
+        var previous = await db.Set<BookingIdempotency>()
+            .FromSqlInterpolated($"SELECT * FROM dbo.BookingIdempotencies WITH (UPDLOCK, HOLDLOCK) WHERE [Key] = {idempotencyKey}")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (previous is not null)
+        {
+            if (!CryptographicOperations.FixedTimeEquals(previous.RequestDigest, digest)) return null;
+            var replay = new BookingResponse(previous.BookingId, previous.DoctorId, previous.ServiceId,
+                previous.StartAtUtc, previous.EndAtUtc, previous.OriginalStatus);
+            await transaction.CommitAsync(cancellationToken);
+            return replay;
+        }
         var doctor = await db.Set<Doctor>()
             .FromSqlInterpolated($"SELECT * FROM dbo.Doctors WITH (UPDLOCK, HOLDLOCK) WHERE Id = {doctorId}")
             .SingleOrDefaultAsync(cancellationToken);
@@ -52,7 +70,6 @@ public sealed class BookingCreationService(AppDbContext db)
         if (!await db.Set<DoctorWorkInterval>().AnyAsync(interval => interval.DoctorId == doctorId && interval.Date == date &&
                 interval.StartTime <= time && interval.EndTime >= endTime, cancellationToken)) return null;
 
-        var startUtc = start.ToUniversalTime();
         var endUtc = new DateTimeOffset(endLocal, ClinicZone.GetUtcOffset(endLocal)).ToUniversalTime();
         if (await db.Set<Booking>().AnyAsync(booking => booking.DoctorId == doctorId &&
                 booking.Status != BookingStatus.Cancelled && booking.StartAtUtc < endUtc && booking.EndAtUtc > startUtc,
@@ -62,12 +79,33 @@ public sealed class BookingCreationService(AppDbContext db)
         {
             Id = Guid.NewGuid(), DoctorId = doctorId, ServiceId = serviceId,
             StartAtUtc = startUtc, EndAtUtc = endUtc,
-            PatientName = request.PatientName!.Trim(), PatientPhone = request.PatientPhone!.Trim(),
+            PatientName = patientName, PatientPhone = patientPhone,
             Status = BookingStatus.Confirmed
         };
         db.Set<Booking>().Add(booking);
+        db.Set<BookingIdempotency>().Add(new BookingIdempotency
+        {
+            Key = idempotencyKey, RequestDigest = digest, BookingId = booking.Id, DoctorId = doctorId, ServiceId = serviceId,
+            StartAtUtc = startUtc, EndAtUtc = endUtc, OriginalStatus = booking.Status.ToString()
+        });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new BookingResponse(booking.Id, doctorId, serviceId, startUtc, endUtc, booking.Status.ToString());
+    }
+
+    // Length-prefixed UTF-8 fields prevent ambiguous concatenation; version allows future evolution.
+    private static byte[] RequestDigest(Guid doctorId, Guid serviceId, DateTimeOffset startUtc, string name, string phone)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((byte)1);
+            writer.Write(doctorId.ToByteArray());
+            writer.Write(serviceId.ToByteArray());
+            writer.Write(startUtc.Ticks);
+            writer.Write(name);
+            writer.Write(phone);
+        }
+        return SHA256.HashData(buffer.ToArray());
     }
 }

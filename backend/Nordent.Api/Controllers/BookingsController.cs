@@ -17,11 +17,13 @@ public sealed class BookingsController(BookingCreationService service, ILogger<B
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BookingResponse>> CreateAsync(CreateBookingRequest request, CancellationToken cancellationToken)
     {
-        if (!BookingCreationService.ValidRequest(request))
+        if (!Request.Headers.TryGetValue("Idempotency-Key", out var keyValues) || keyValues.Count != 1 ||
+            !Guid.TryParse(keyValues[0], out var key) || key == Guid.Empty ||
+            !BookingCreationService.ValidRequest(request))
             return BadRequest(new ProblemDetails { Status = 400, Title = "Некорректные данные записи." });
         try
         {
-            var booking = await service.CreateAsync(request, cancellationToken);
+            var booking = await service.CreateAsync(request, key, cancellationToken);
             if (booking is null)
                 return Conflict(new ProblemDetails { Status = 409, Title = "Выбранное время недоступно." });
             return StatusCode(StatusCodes.Status201Created, booking);

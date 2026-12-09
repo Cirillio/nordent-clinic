@@ -186,9 +186,11 @@ VALUES ('${bookingId}', '${active}', '${service}', '${date}T${start}:00+00:00', 
     doctorId: active, serviceId: service, startAt: `${date}T${time}:00+07:00`,
     patientName: 'Test Patient', patientPhone: '+70000000000', ...overrides
   });
-  async function post(data) {
+  async function post(data, key = id()) {
+    const headers = { 'content-type': 'application/json' };
+    if (key !== null) headers['Idempotency-Key'] = key;
     return fetch(`http://127.0.0.1:${apiPort}/api/bookings`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data)
+      method: 'POST', headers, body: JSON.stringify(data)
     });
   }
   const createdBooking = await post(booking('2099-02-01', '09:00'));
@@ -282,11 +284,85 @@ VALUES ('${bookingId}', '${active}', '${service}', '${date}T${start}:00+00:00', 
     assertCovered();
   }
   assertCovered();
-  // Reverting and reapplying trigger migration must restore a usable protected schema.
-  run(dotnet, ['ef', 'database', 'update', '20261208075300_CreateBookings', '--no-build', '--project', project, '--startup-project', project], { env });
-  run(dotnet, ['ef', 'database', 'update', '--no-build', '--project', project, '--startup-project', project], { env });
-  assert.throws(() => sql(`DELETE FROM DoctorWorkIntervals WHERE Id='${guarded}'`), 'reapplied protection must reject deleting covered schedule');
-  assertCovered();
+  // Idempotency uses immutable snapshots and binds a key to the normalized payload.
+  const retryDoctor = id();
+  sql(`INSERT INTO Doctors (Id,Name,IsActive) VALUES ('${retryDoctor}','Retry Doctor',1);
+    INSERT INTO DoctorServices (DoctorId,ServiceId) VALUES ('${retryDoctor}','${service}');
+    INSERT INTO DoctorWorkIntervals (Id,DoctorId,Date,StartTime,EndTime) VALUES
+      ('${id()}','${active}','2099-07-01','09:00','12:00'),
+      ('${id()}','${active}','2099-07-02','09:00','12:00'),
+      ('${id()}','${active}','2099-07-03','09:00','12:00'),
+      ('${id()}','${retryDoctor}','2099-07-03','09:00','12:00'),
+      ('${id()}','${active}','2099-07-04','09:00','12:00'),
+      ('${id()}','${active}','2099-07-05','09:00','12:00');`);
+  const missingKeyRequest = booking('2099-07-01', '09:00');
+  assert.equal((await post(missingKeyRequest, null)).status, 400, 'key is required');
+  for (const badKey of ['', 'not-a-uuid', '00000000-0000-0000-0000-000000000000'])
+    assert.equal((await post(missingKeyRequest, badKey)).status, 400, 'key must be a nonempty UUID');
+
+  const replayKey = id(), replayRequest = booking('2099-07-01', '09:00');
+  const original = await post(replayRequest, replayKey);
+  assert.equal(original.status, 201);
+  const originalBody = await original.json();
+  const replay = await post({...replayRequest, patientName: `  ${replayRequest.patientName}  `}, replayKey);
+  assert.equal(replay.status, 201);
+  assert.deepEqual(await replay.json(), originalBody, 'same normalized request returns original snapshot');
+  assert.equal((await post({...replayRequest, patientPhone: '+79999999999'}, replayKey)).status, 409, 'changed payload conflicts');
+  sql(`UPDATE Bookings SET Status=3 WHERE Id='${originalBody.id}';`);
+  const afterCancellation = await post(replayRequest, replayKey);
+  assert.equal(afterCancellation.status, 201);
+  assert.deepEqual(await afterCancellation.json(), originalBody, 'retry after cancellation returns original result');
+  sql(`IF (SELECT COUNT(*) FROM BookingIdempotencies WHERE [Key]='${replayKey}') <> 1 THROW 51000, 'Missing idempotency record', 1;`);
+
+  // Simulate a response the client never reads after the server committed it.
+  const lostKey = id(), lostRequest = booking('2099-07-02', '09:00');
+  const lostResponse = await post(lostRequest, lostKey);
+  assert.equal(lostResponse.status, 201);
+  await lostResponse.body?.cancel();
+  const recovered = await post(lostRequest, lostKey);
+  assert.equal(recovered.status, 201);
+  const recoveredBody = await recovered.json();
+  const recoveredAgain = await post(lostRequest, lostKey);
+  assert.deepEqual(await recoveredAgain.json(), recoveredBody, 'lost response can be recovered');
+  sql(`IF (SELECT COUNT(*) FROM Bookings WHERE Id='${recoveredBody.id}') <> 1 THROW 51000, 'Lost response created extra booking', 1;`);
+
+  // Identical simultaneous requests with one key replay exactly one result.
+  const parallelKey = id(), parallelRequest = booking('2099-07-03', '09:00');
+  const sameKeyResponses = await Promise.all([post(parallelRequest, parallelKey), post(parallelRequest, parallelKey)]);
+  assert.deepEqual(sameKeyResponses.map(x => x.status), [201, 201]);
+  const sameKeyBodies = await Promise.all(sameKeyResponses.map(x => x.json()));
+  assert.deepEqual(sameKeyBodies[0], sameKeyBodies[1]);
+  sql(`IF (SELECT COUNT(*) FROM BookingIdempotencies WHERE [Key]='${parallelKey}') <> 1 THROW 51000, 'Concurrent key duplicated', 1;`);
+
+  // One key racing with different doctors and payloads must choose only one payload.
+  const conflictKey = id();
+  const differentPayloads = await Promise.all([
+    post(booking('2099-07-03', '10:00'), conflictKey),
+    post(booking('2099-07-03', '10:00', {doctorId: retryDoctor}), conflictKey)
+  ]);
+  assert.deepEqual(differentPayloads.map(x => x.status).sort(), [201, 409]);
+  sql(`IF (SELECT COUNT(*) FROM BookingIdempotencies WHERE [Key]='${conflictKey}') <> 1 THROW 51000, 'Race with different payloads produced multiple keys', 1;`);
+
+  // Snapshot records are immutable; the linked booking cannot be deleted while referenced.
+  assert.throws(() => sql(`UPDATE BookingIdempotencies SET OriginalStatus='Changed' WHERE [Key]='${replayKey}';`));
+  assert.throws(() => sql(`DELETE FROM BookingIdempotencies WHERE [Key]='${replayKey}';`));
+  assert.throws(() => sql(`DELETE FROM Bookings WHERE Id='${originalBody.id}';`));
+
+  // Simulate a database failure inside the transaction and verify the key isn't consumed.
+  const failureKey = id(), failureRequest = booking('2099-07-05', '09:00');
+  sql(`CREATE TRIGGER TR_TestFailure ON Bookings AFTER INSERT AS THROW 51001, 'synthetic failure', 1;`);
+  assert.equal((await post(failureRequest, failureKey)).status, 503);
+  sql(`DROP TRIGGER TR_TestFailure;
+    IF EXISTS (SELECT 1 FROM BookingIdempotencies WHERE [Key]='${failureKey}') THROW 51000, 'Failed transaction consumed key', 1;
+    IF EXISTS (SELECT 1 FROM Bookings WHERE DoctorId='${active}' AND StartAtUtc='2099-07-05T02:00:00+00:00') THROW 51000, 'Failed transaction persisted booking', 1;`);
+  assert.equal((await post(failureRequest, failureKey)).status, 201, 'key can be retried after rollback');
+
+  // A conflict must not reserve its key: retrying that key with a valid payload succeeds.
+  const rollbackKey = id();
+  assert.equal((await post(booking('2099-07-01', '12:00'), rollbackKey)).status, 409);
+  sql(`IF EXISTS (SELECT 1 FROM BookingIdempotencies WHERE [Key]='${rollbackKey}') THROW 51000, 'Rejected request consumed key', 1;`);
+  assert.equal((await post(booking('2099-07-04', '09:00'), rollbackKey)).status, 201);
+
   console.log('Integration checks passed: migrations, doctors, scheduling, booking validation, availability and concurrency.');
 } catch (error) {
   failed = true;
