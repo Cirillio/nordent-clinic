@@ -5,15 +5,13 @@
 
 ---
 
-## Ключевые особенности
+## Что работает
 
-- **Реальная онлайн-запись без коллбэка:** выбор услуги, врача, даты и свободного временного окна в несколько шагов.
-- **Защита от гонок за слот:** распределённая блокировка времени в Redis на этапе оформления записи и обработка `409 Conflict`.
-- **Прозрачный веб-прайс:** стоимость «под ключ» и длительность процедур без скачиваемых PDF-прейскурантов.
-- **Единый контракт данных:** строгие DTO на ASP.NET Core и валидация схем через Regle + Zod на фронтенде.
-- **Системные состояния:** продуманные `Skeleton`, `Error` (`409` / `503`) и `Empty` сценарии, поддержка Light / Dark тем.
+В Nuxt доступна витрина компонентов `/design-system`. API отдаёт каталог услуг и врачей для выбранной услуги через `GET /api/services`, `GET /api/services/{id}` и `GET /api/doctors?serviceId=<guid>`. Для врачей нужны миграция AddDoctors и заполненные связи с услугами.
 
----
+В плане MVP пациент выбирает время с шагом 15 минут. После оформления запись занимает врача и кабинет и ждёт подтверждения администратора. Расчёт окон, удержание в Redis и создание записи ещё в разработке.
+
+Для первого экрана лендинга запланирован Orchard Core. Редактор сможет менять текст и фото без деплоя. Nuxt отвечает за вёрстку, Nordent.Api — за цены, длительности и запись. [Задача интеграции](.agent-context/tasks/task-009-orchard-landing.md)
 
 ## Технологический стек
 
@@ -21,7 +19,8 @@
 |---|---|
 | **Frontend** | Nuxt, Vue 3.5+, TypeScript, Tailwind CSS, Reka UI, Regle + Zod, Phosphor Icons |
 | **Backend** | C#, ASP.NET Core, Entity Framework Core |
-| **База данных и кэш** | MS SQL Server, Redis (блокировки слотов, кэш расписания, фоновые задачи) |
+| **База данных и кэш** | MS SQL Server, Redis (удержание слотов в плане MVP) |
+| **Контент (план)** | Orchard Core, headless CMS |
 | **Инфраструктура** | Docker, Docker Compose, Makefile, GitHub Actions CI/CD |
 
 ---
@@ -44,18 +43,17 @@ nordent-clinic/
 
 ---
 
-## Запуск (планируемый интерфейс Этапа 1)
+## Локальная проверка каталога
+
+Из корня репозитория при настроенном Docker Compose, Node.js и .NET 9 выполните команды ниже. Дождитесь готовности SQL Server. Проверка применяет миграции в одноразовой БД и удаляет её после запуска. [Требования и диагностика](backend/tests/README.md)
 
 ```bash
-# Поднять инфраструктуру и сервисы (MS SQL, Redis, API, Web)
-make up
-
-# Применить миграции EF Core и seed-данные
-make migrate
-
-# Проверить статус и логи
-make logs
+docker compose up -d --wait mssql
+dotnet tool restore
+node backend/tests/integration.mjs
 ```
+
+Для сборки API есть `make build-api`. Состояние основной БД и ограничения проверок описаны в [сводке](.agent-context/general/06-current-state.md).
 
 *Требование для локального запуска: официальный образ MS SQL Server в Docker требует от 2 ГБ оперативной памяти.*
 
@@ -68,3 +66,4 @@ make logs
 - [Архитектурные решения (ADR)](./.agent-context/general/03-architecture-decisions.md)
 - [Дорожная карта (Roadmap)](./.agent-context/tasks/roadmap.md)
 - [Витрина дизайн-системы (HTML UI Kit)](./.agent-context/general/ui-kit/nordent-design-system.html)
+- [Бренд, арт-дирекшен и тексты](.agent-context/general/ui-kit/README.md)
