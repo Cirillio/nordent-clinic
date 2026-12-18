@@ -2,7 +2,7 @@
 
 - **Статус:** `DRAFT / НА РЕВЬЮ` · постановка и черновик подготовлены; решения ещё не утверждены.
 - **Результат:** черновик `.agent-context/general/08-staff-patient-flows.md` для архитектурного и продуктового ревью.
-- **Зависимости:** [продуктовая спецификация](../general/04-product-spec.md), [ADR-003, 006–012](../general/03-architecture-decisions.md), [модель расписания](../general/07-schedule-model.md). Последняя — DRAFT: предлагаемые типы и блокировки не считать утверждёнными.
+- **Зависимости** · [Спецификация](../general/04-product-spec.md), [ADR](../general/03-architecture-decisions.md), [расписание](../general/07-schedule-model.md).
 - **Смежные темы:** жизненный цикл и статусы бронирования и SQL/Redis concurrency разрабатываются отдельными параллельными задачами. Не выдавать локальные допущения по этим темам за согласованные решения; явно передавать им открытые вопросы.
 
 ## Objective
@@ -13,7 +13,7 @@ Design reviewable MVP patient and staff user journeys, access boundaries, API co
 
 Read the repository `AGENTS.md`, `.agent-context/rules/working-mode.md`, `code-and-architecture.md`, `design-and-ui.md`, `.agent-context/general/01-business-concept.md`, `03-architecture-decisions.md`, `04-product-spec.md`, `06-current-state.md`, `07-schedule-model.md`, `.agent-context/tasks/roadmap.md`, Task 003 and Task 004. Inspect current backend/frontend only to distinguish actual behavior from planned behavior. Resolve paths relative to `/home/cirillio/web/nordent-clinic`.
 
-Current scope: anonymous Patient and one Staff reception interface. Doctor and Manager interfaces, medical notes and patient accounts are post-MVP. Existing `GET /api/services` and `GET /api/services/{id}` are read-only catalog endpoints; doctors, scheduling, staff login, holds, bookings and cancellation are not implemented. Existing catalog duration is still on `Services`; ADR-011 moves the future normative duration to the doctor/service pair. Do not break the current contract or label a proposal as deployed.
+The MVP serves anonymous patients and Staff. Catalog, schedule management and schedule-based slots exist. Use DoctorServices for slot duration. See the current-state document for the implemented HTTP surface and Development access.
 
 ## Required design work
 

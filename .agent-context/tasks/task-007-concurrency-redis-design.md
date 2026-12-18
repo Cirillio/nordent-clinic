@@ -9,7 +9,7 @@
 
 Подготовить объяснимый проект конкурентных операций и сценариев отказа, по которому позже можно реализовать и проверить запись без пересечений, сохранив согласованные правила расписания. Для пользователя важны причины и последовательность операций, а не только SQL-хинты. Отделить требования существующих ADR от гипотез, предлагаемых решений и решений, которые нуждаются в согласовании.
 
-На текущий момент `Bookings`, hold, Redis Lua и графики не реализованы; наличие готового каталога и регистрации Redis не подтверждает защиту от гонок. Старые идеи в `general/05-database-design.md`, включая HMAC, не являются утверждённой схемой или доказательством безопасности.
+График и слоты реализованы. Проверка конкурентных изменений с Bookings и Redis остаётся открытой. [Текущее состояние](../general/06-current-state.md)
 
 ## Assignment for the design agent
 
@@ -20,7 +20,7 @@ Write a Russian draft at `.agent-context/general/08-concurrency-redis-design.md`
 - An appointment uses a doctor and a room for the entire half-open `[start, end)` interval; touching endpoints do not overlap. A service duration for a selected doctor is a positive multiple of 15 minutes. The final MVP calculates availability using working intervals, exceptions, active bookings and live holds.
 - A room belongs to a doctor's working interval; conflicting doctor or room assignments are forbidden, including conflicts involving weekly versions and date-specific exceptions. An exception replaces the entire day and may open a shift without a weekly version. Four rooms are initial capacity, not an invariant hard-coded as a database row limit.
 - Changing schedules that leave active appointments outside working hours is rejected atomically with a conflict list. Changing a room with existing appointments requires preview, explicit staff confirmation, fresh validation and atomic update of the assignment and affected `Booking.RoomId`; doctor and times do not change. Notification delivery is undecided.
-- Existing ADR-003 specifies 15-minute Redis quantum holds, atomic Lua acquisition, TTL 300s and a UUID v4 `holdToken`; SQL overlap checks and `UPDLOCK, HOLDLOCK` are the intended final booking protection. It also permits an expired token when the slot remains free. Authenticating an expired token and its interaction with a newer hold are unresolved. Do not present a signed token format as accepted: HMAC or rejecting expired tokens changes/clarifies ADR and needs approval.
+- ADR-003 specifies 15-minute quanta, Lua acquisition, TTL 300s, a UUID v4 holdToken and SQL overlap checks with UPDLOCK, HOLDLOCK. A new attempt after expiry needs a new hold. Recover a committed operation first. Resolve expiry during commit separately.
 - Booking status names, whether staff writes honor holds, idempotency contract, and notification semantics are unresolved unless independently adopted in ADRs. Collaborate with lifecycle design by listing dependency questions, not fabricating its answers.
 
 ### Required analysis

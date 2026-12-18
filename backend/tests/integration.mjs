@@ -277,6 +277,89 @@ END CATCH;
   assert.equal(kovalevSlots.body.slots.find(s => s.startLocalTime === '09:00:00')?.roomId, SEED_ROOM_4);
   assert.equal(kovalevSlots.body.slots.find(s => s.startLocalTime === '14:00:00')?.roomId, SEED_ROOM_1);
 
+  // Add isolated fixtures after the seed counts and room conflicts have been checked.
+  const exceptionDoctor = randomUUID();
+  const exceptionRoom = randomUUID();
+  const exceptionId = randomUUID();
+  sql(`
+INSERT INTO Doctors (Id, FullName, Specialty, IsActive) VALUES ('${exceptionDoctor}', 'Exception doctor', 'Dentist', 1);
+INSERT INTO Rooms (Id, Name, IsActive) VALUES ('${exceptionRoom}', 'Exception room', 1);
+INSERT INTO DoctorScheduleExceptions (Id, DoctorId, LocalDate, Reason) VALUES ('${exceptionId}', '${exceptionDoctor}', '2026-02-01', NULL);
+BEGIN TRY
+  INSERT INTO DoctorScheduleExceptions (Id, DoctorId, LocalDate, Reason) VALUES ('${randomUUID()}', '${exceptionDoctor}', '2026-02-01', NULL);
+  THROW 51000, 'Duplicate exception accepted', 1;
+END TRY
+BEGIN CATCH
+  IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
+END CATCH;
+BEGIN TRY
+  INSERT INTO DoctorScheduleExceptions (Id, DoctorId, LocalDate, Reason) VALUES ('${randomUUID()}', '${randomUUID()}', '2026-02-02', NULL);
+  THROW 51000, 'Missing exception doctor accepted', 1;
+END TRY
+BEGIN CATCH
+  IF ERROR_NUMBER() <> 547 THROW;
+END CATCH;
+BEGIN TRY
+  INSERT INTO DoctorScheduleExceptionIntervals (Id, ExceptionId, RoomId, StartLocalTime, EndLocalTime) VALUES ('${randomUUID()}', '${randomUUID()}', '${exceptionRoom}', '09:00', '10:00');
+  THROW 51000, 'Missing exception parent accepted', 1;
+END TRY
+BEGIN CATCH
+  IF ERROR_NUMBER() <> 547 THROW;
+END CATCH;
+BEGIN TRY
+  INSERT INTO DoctorScheduleExceptionIntervals (Id, ExceptionId, RoomId, StartLocalTime, EndLocalTime) VALUES ('${randomUUID()}', '${exceptionId}', '${randomUUID()}', '09:00', '10:00');
+  THROW 51000, 'Missing exception room accepted', 1;
+END TRY
+BEGIN CATCH
+  IF ERROR_NUMBER() <> 547 THROW;
+END CATCH;
+BEGIN TRY
+  INSERT INTO DoctorScheduleExceptionIntervals (Id, ExceptionId, RoomId, StartLocalTime, EndLocalTime) VALUES ('${randomUUID()}', '${exceptionId}', '${exceptionRoom}', '10:00', '10:00');
+  THROW 51000, 'Empty exception interval accepted', 1;
+END TRY
+BEGIN CATCH
+  IF ERROR_NUMBER() <> 547 THROW;
+END CATCH;
+INSERT INTO DoctorScheduleExceptionIntervals (Id, ExceptionId, RoomId, StartLocalTime, EndLocalTime) VALUES ('${randomUUID()}', '${exceptionId}', '${exceptionRoom}', '09:00', '10:00');
+`);
+
+  const version = randomUUID();
+  const closedRoom = randomUUID();
+  sql(`
+INSERT INTO Rooms (Id, Name, IsActive) VALUES ('${closedRoom}', 'Closed room', 0);
+INSERT INTO DoctorServices (DoctorId, ServiceId, DurationMinutes) VALUES ('${exceptionDoctor}', '${service}', 45);
+INSERT INTO DoctorScheduleVersions (Id, DoctorId, ValidFrom, ValidTo)
+VALUES ('${version}', '${exceptionDoctor}', '20260105', '20260202');
+INSERT INTO DoctorWeeklySchedules (Id, ScheduleVersionId, DayOfWeek, StartLocalTime, EndLocalTime, RoomId)
+VALUES (NEWID(), '${version}', 1, '09:00', '09:45', '${exceptionRoom}'),
+       (NEWID(), '${version}', 1, '10:00', '10:45', '${closedRoom}');
+INSERT INTO DoctorScheduleExceptionIntervals (Id, ExceptionId, RoomId, StartLocalTime, EndLocalTime)
+VALUES (NEWID(), '${exceptionId}', '${closedRoom}', '11:00', '12:00');
+`);
+
+  // Both version boundaries fall on Mondays, so weekday filtering cannot mask a date bug.
+  const slotUrl = `${base}/api/slots?serviceId=${service}&doctorId=${exceptionDoctor}`;
+  const firstDay = await jsonRequest(`${slotUrl}&date=2026-01-05`);
+  assert.equal(firstDay.status, 200);
+  assert.equal(firstDay.body.slots.length, 1);
+  const [firstSlot] = firstDay.body.slots;
+  assert.equal(firstSlot.roomId, exceptionRoom);
+  assert.equal(firstSlot.durationMinutes, 45);
+  assert.equal(firstSlot.startAtUtc, '2026-01-05T02:00:00+00:00');
+  assert.equal(firstSlot.endAtUtc, '2026-01-05T02:45:00+00:00');
+  const lastDay = await jsonRequest(`${slotUrl}&date=2026-02-02`);
+  assert.equal(lastDay.status, 200);
+  assert.deepEqual(lastDay.body.slots, []);
+  const sunday = await jsonRequest(`${slotUrl}&date=2026-02-01`);
+  assert.equal(sunday.status, 200);
+  assert.deepEqual(sunday.body.slots.map(slot => slot.roomId), [exceptionRoom, exceptionRoom]);
+
+  const byDoctor = `${base}/api/slots?serviceId=${service}&date=2026-01-05&doctorId=`;
+  assert.equal((await jsonRequest(byDoctor + inactive)).status, 404);
+  assert.equal((await jsonRequest(byDoctor + otherDoctor)).status, 404);
+  sql(`UPDATE Services SET IsActive = 0 WHERE Id = '${service}'`);
+  assert.equal((await jsonRequest(byDoctor + exceptionDoctor)).status, 404);
+
   console.log('Catalog, schedule, exception, room transfer and slot integration checks passed.');
 } catch (error) {
   console.error(`Integration checks failed: ${error.message.split('\n')[0]}`);

@@ -3,7 +3,7 @@
 - **Статус:** `IN_PROGRESS` · черновик [05-database-design.md](../general/05-database-design.md) требует доработки и повторного ревью; полная схема не принята.
 - **Исполнитель:** Engineering Agent; архитектурное ревью и приёмка — отдельно.
 - **Зависимости:** границы MVP из `general/04-product-spec.md`, ADR-001–007.
-- **Следующая задача:** Task 004 начинается после утверждения проекта БД.
+- **Следующий шаг** — проверить проект Bookings и конкуренцию на фактической схеме графика. [План](roadmap.md)
 
 ## Уточнение · 29 ноября 2026
 
@@ -82,7 +82,7 @@ The backend now contains the minimal Service entity, AppDbContext, ServiceConfig
 - Justify indexes and isolation/locking behavior, including an empty conflicting range. Lock hints alone are not proof. Describe deadlock retry boundaries and consistent lock order for moves between doctors/intervals.
 - Show interleavings for two different-start, overlapping requests and for staff/public writes; explain why at most one conflicting booking commits.
 - Specify Redis key/value shapes, quantum alignment, token binding to doctor/service/interval, atomic acquisition, and ownership-checked release. Commit SQL before cleanup; cleanup cannot delete another token's hold.
-- Address the ADR requirement to accept an expired hold when the interval is free. Explain how a genuine expired token is distinguished from an arbitrary token, and what happens if another valid hold now covers the interval. If unresolved by the ADR, document the gap and recommend an amendment for review; do not mark it accepted.
+- Require a new hold after expiry for a new attempt. Recover a committed operation before checking Redis. Explain how concurrent reacquisition during SQL commit is handled.
 - Cover Redis failure, expiry during confirmation, SQL rollback, SQL commit followed by cleanup failure, and client retry after a lost response. Separate durable SQL guarantees from temporary holds; do not claim a distributed transaction exists.
 - Specify availability inputs for Task 004, including active SQL bookings and live Redis holds. Provide a reproducible development hold-fixture strategy without implementing the hold endpoint.
 

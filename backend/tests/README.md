@@ -15,6 +15,8 @@ The checks apply all migrations twice and exercise:
 - doctor catalog filtering, doctor-specific duration, response codes (200/400/404), duplicate links, and foreign keys;
 - seeded rooms (`GET /api/rooms`), doctors, and weekly schedules;
 - slot calculation (`GET /api/slots` in `Asia/Novosibirsk`, 15-minute grid, break boundary);
+- inclusive ValidFrom, exclusive ValidTo, exact UTC instants, inactive rooms, doctors and services, missing doctor-service links;
+- SQL rejection of duplicate doctor/date exceptions, invalid foreign keys and empty intervals;
 - date exceptions: day-off (0 slots) and extra shift without a weekly version;
 - schedule validation conflicts (`409`) for overlapping room assignments and overlapping weekly version periods;
 - single-date room transfer preview (`applied: false`) and confirmation (`applied: true`) preserving untouched intervals of the day.
