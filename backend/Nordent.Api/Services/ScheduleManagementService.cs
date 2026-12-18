@@ -26,7 +26,9 @@ public sealed record ScheduleOperationResult<T>(
 // Управляет версиями недельного графика, исключениями по датам и переносом кабинета на дату.
 public sealed class ScheduleManagementService(AppDbContext db, IDataProtectionProvider protectionProvider)
 {
-    private readonly IDataProtector transferProtector = protectionProvider.CreateProtector("ScheduleRoomTransfer.v1");
+    private static readonly TimeSpan PreviewLifetime = TimeSpan.FromMinutes(5);
+    private readonly ITimeLimitedDataProtector transferProtector = protectionProvider
+        .CreateProtector("ScheduleRoomTransfer.v2").ToTimeLimitedDataProtector();
 
     // Возвращает все версии недельного графика врача в хронологическом порядке.
     public async Task<ScheduleOperationResult<List<ScheduleVersionResponse>>> GetVersionsAsync(
@@ -160,7 +162,9 @@ public sealed class ScheduleManagementService(AppDbContext db, IDataProtectionPr
                 .Where(interval => interval.Exception.DoctorId != doctorId
                     && roomIds.Contains(interval.RoomId)
                     && request.ValidFrom <= interval.Exception.LocalDate
-                    && (request.ValidTo == null || interval.Exception.LocalDate < request.ValidTo))
+                    && (request.ValidTo == null || interval.Exception.LocalDate < request.ValidTo)
+                    && !db.DoctorScheduleExceptions.Any(exception => exception.DoctorId == doctorId
+                        && exception.LocalDate == interval.Exception.LocalDate))
                 .Select(interval => new
                 {
                     interval.Exception.LocalDate, interval.RoomId,
@@ -373,16 +377,17 @@ public sealed class ScheduleManagementService(AppDbContext db, IDataProtectionPr
         }
 
         var currentIntervals = await GetDoctorEffectiveIntervalsForDateAsync(doctorId, request.LocalDate, cancellationToken);
+        var normalizedReason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
         var previewState = JsonSerializer.Serialize(new
         {
             doctorId, request.LocalDate, request.StartLocalTime, request.EndLocalTime,
-            request.TargetRoomId, Reason = request.Reason?.Trim(),
+            request.TargetRoomId, Reason = normalizedReason,
             Intervals = currentIntervals.OrderBy(i => i.StartLocalTime)
                 .ThenBy(i => i.EndLocalTime).ThenBy(i => i.RoomId)
         });
         if (request.Confirm && !MatchesPreview(request.PreviewToken, previewState))
         {
-            return new(ScheduleOperationStatus.Conflict, null, "График изменился или отсутствует предпросмотр. Запросите новый предпросмотр.");
+            return new(ScheduleOperationStatus.Conflict, null, "Предпросмотр отсутствует, истёк или график изменился. Запросите новый предпросмотр.");
         }
 
         var matchIndex = currentIntervals.FindIndex(i =>
@@ -451,12 +456,10 @@ public sealed class ScheduleManagementService(AppDbContext db, IDataProtectionPr
                     previewIntervals,
                     Applied: false,
                     AffectedBookingsCount: 0,
-                    PreviewToken: transferProtector.Protect(previewState)));
+                    PreviewToken: transferProtector.Protect(previewState, PreviewLifetime)));
         }
 
-        var reason = string.IsNullOrWhiteSpace(request.Reason)
-            ? $"Смена кабинета: {currentInterval.RoomName} → {targetRoom.Name}"
-            : request.Reason.Trim();
+        var reason = normalizedReason ?? $"Смена кабинета: {currentInterval.RoomName} → {targetRoom.Name}";
 
         var saved = await SaveExceptionCoreAsync(doctor, request.LocalDate, reason, resultingRequests, roomMap, cancellationToken);
         if (transaction is not null)

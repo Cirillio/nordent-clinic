@@ -23,6 +23,6 @@ They do not yet cover appointment creation (`Bookings`), Redis holds, or concurr
 
 Schedule management requires the Staff policy. The integration runner starts the API in Development with an ephemeral bearer token. For local development, configure your own random token (at least 32 characters) via `StaffAccess__DevelopmentToken` and send it in `Authorization: Bearer <token>`. This credential is available only in Development. Outside Development the schedule endpoints reject access until a staff identity provider is wired in.
 
-For room transfer, send `confirm: false` first. Repeat the same request with `confirm: true` and the returned `previewToken`. On `409`, request a fresh preview. The API checks the current day and room availability again before saving.
+For room transfer, send `confirm: false` first. Repeat the same request with `confirm: true` and the returned `previewToken` within five minutes. On `409`, request a fresh preview. The API checks the current day and room availability again before saving.
 
 The integration checks cover anonymous access rejection, weekly schedules conflicting with date exceptions, and stale transfer confirmation.

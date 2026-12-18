@@ -175,6 +175,21 @@ END CATCH;
     })
   });
   assert.equal(exceptionVersionClash.status, 409);
+  const ownDayOff = await jsonRequest(`${base}/api/doctors/${otherDoctor}/schedules/exceptions`, {
+    method: 'PUT',
+    body: JSON.stringify({ localDate: '2026-12-27', intervals: [] })
+  });
+  assert.equal(ownDayOff.status, 200);
+  const maskedConflict = await jsonRequest(`${base}/api/doctors/${otherDoctor}/schedules/versions`, {
+    method: 'POST',
+    body: JSON.stringify({
+      validFrom: '2026-12-27',
+      validTo: '2026-12-28',
+      intervals: [{ dayOfWeek: 7, startLocalTime: '10:30:00', endLocalTime: '12:00:00', roomId: SEED_ROOM_4 }]
+    })
+  });
+  assert.equal(maskedConflict.status, 201);
+
 
   // 5. Room conflict on same date (409)
   const roomClash = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/exceptions`, {
@@ -206,7 +221,7 @@ END CATCH;
       startLocalTime: '09:00:00',
       endLocalTime: '13:00:00',
       targetRoomId: SEED_ROOM_4,
-      reason: 'Профилактика кабинета №1',
+      reason: '',
       confirm: false
     })
   });
@@ -221,7 +236,7 @@ END CATCH;
       startLocalTime: '09:00:00',
       endLocalTime: '13:00:00',
       targetRoomId: SEED_ROOM_4,
-      reason: 'Профилактика кабинета №1',
+      reason: '  ',
       confirm: true,
       previewToken: preview.body.previewToken
     })
@@ -237,7 +252,7 @@ END CATCH;
     method: 'POST',
     body: JSON.stringify({
       localDate: '2026-12-21', startLocalTime: '09:00:00', endLocalTime: '13:00:00',
-      targetRoomId: SEED_ROOM_4, reason: 'Профилактика кабинета №1', confirm: true,
+      targetRoomId: SEED_ROOM_4, reason: null, confirm: true,
       previewToken: preview.body.previewToken
     })
   });

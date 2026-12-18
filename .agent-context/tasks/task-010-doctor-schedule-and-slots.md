@@ -26,8 +26,10 @@
 - `ScheduleManagementService` и `SchedulesController`:
   - `GET/POST /api/doctors/{doctorId}/schedules/versions` — запрет пересекающихся периодов версий, смен одного врача и назначений одного кабинета.
   - `GET/PUT /api/doctors/{doctorId}/schedules/exceptions` — атомарное сохранение исключения и интервалов с проверкой кабинетов по итоговому графику даты.
-  - `POST /api/doctors/{doctorId}/schedules/room-transfer` — предпросмотр (`confirm: false`) и подтверждённый перенос (`confirm: true`) на выбранную дату через исключение с сохранением остальных интервалов дня (`AffectedBookingsCount = 0` до появления `Bookings`).
+  - `POST /api/doctors/{doctorId}/schedules/room-transfer` — предпросмотр (`confirm: false`) и подтверждённый перенос (`confirm: true` с обязательным `previewToken`, TTL 5 минут) на выбранную дату через исключение с сохранением остальных интервалов дня (`AffectedBookingsCount = 0` до появления `Bookings`).
 
 ### 10.5 · Seed-данные и постоянные проверки (`DONE`)
 - Миграция `20261218090830_SeedClinicScheduleData`: 4 активных кабинета, 5 врачей, 9 связей `DoctorServices`, 5 версий недельного графика и рабочие интервалы без пересечений по кабинетам.
 - Расширены `backend/tests/integration.mjs` и `backend/tests/README.md` (сценарии комнат, слотов, выходного, разовой смены, конфликтов 409 и переноса кабинета).
+
+Управление расписанием требует `[Authorize(Policy = "Staff")]`. В Development для локального доступа используется bearer-токен из `StaffAccess:DevelopmentToken`. Для других режимов требуется подключить источник учётных записей Staff. Просроченный или устаревший предпросмотр возвращает 409.

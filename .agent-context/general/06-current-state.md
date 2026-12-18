@@ -32,7 +32,7 @@
 | GET /api/slots?serviceId=<guid>&date=YYYY-MM-DD[&doctorId=<guid>] | 200 с доступными 15-мин окнами в Asia/Novosibirsk и UTC (без броней и Redis hold); 400 при неверных параметрах; 404 при отсутствующей услуге или паре врач–услуга |
 | GET / POST /api/doctors/{doctorId}/schedules/versions | Чтение и создание версий недельного графика с проверкой пересечений периодов, смен врача и кабинетов (200/201/400/404/409) |
 | GET / PUT /api/doctors/{doctorId}/schedules/exceptions | Чтение и атомарное сохранение исключений на дату с проверкой кабинетов по итоговому графику даты (200/400/404/409) |
-| POST /api/doctors/{doctorId}/schedules/room-transfer | Предпросмотр (`confirm: false`) и подтверждённый перенос (`confirm: true`) кабинета на дату через исключение (200/400/404/409) |
+| POST /api/doctors/{doctorId}/schedules/room-transfer | Предпросмотр (`confirm: false`) и подтверждённый перенос (`confirm: true` с обязательным `previewToken`, TTL 5 минут) кабинета на дату через исключение (200/400/404/409) |
 | Все маршруты | При SqlException — 503 ProblemDetails без технических деталей; CancellationToken передаётся в EF |
 
 ServicesController использует ApiController и атрибутные маршруты. Маршрут {id} намеренно без :guid: ошибка преобразования параметра даёт 400, а не отбрасывание маршрута с 404. Сервис содержит LINQ и проекцию, контроллер — HTTP-результаты и текущую локальную обработку SQL-ошибок. Реализация каталога на Minimal APIs удалена. Технические /health и /api/ping остаются MapGet/health endpoints.
@@ -78,3 +78,5 @@ Task 003 — IN_PROGRESS (без полной приёмки), Task 004 — IN_P
 ## Контент и бренд · 14 декабря
 
 [Материалы бренда](ui-kit/README.md) версии 0.2 находятся на согласовании. Для лендинга запланирован Orchard Core по ADR-013. [Task 009](../tasks/task-009-orchard-landing.md) имеет статус TODO. В Compose и Nuxt интеграции пока нет.
+
+Управление расписанием требует `[Authorize(Policy = "Staff")]`. В Development для локального доступа используется bearer-токен из `StaffAccess:DevelopmentToken`. Для других режимов требуется подключить источник учётных записей Staff. Просроченный или устаревший предпросмотр возвращает 409.
