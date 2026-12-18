@@ -1,6 +1,6 @@
 # Task 004 — Первый вертикальный срез: инфраструктура, миграция расписания и генерация свободных слотов
 
-- **Статус:** `TODO`
+- **Статус:** `IN_PROGRESS` (часть расписания, seed и базовый `GET /api/slots` без броней/Redis выполнены в [Task 010](task-010-doctor-schedule-and-slots.md); остаются `Bookings`, Redis hold и `/health`)
 - **Исполнитель:** Backend / AI Agent
 - **Зависимости:** `task-003-database-design.md`
 - **Контекст:** `.agent-context/general/03-architecture-decisions.md`, `.agent-context/general/04-product-spec.md`

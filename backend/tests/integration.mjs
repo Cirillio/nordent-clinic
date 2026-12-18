@@ -1,4 +1,4 @@
-// Runs catalog checks against a disposable database on the Compose SQL Server.
+// Runs catalog, schedule, exception, room transfer and slot checks against a disposable database on the Compose SQL Server.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -12,6 +12,14 @@ const dotnet = process.env.NORDENT_DOTNET || 'dotnet';
 const project = 'backend/Nordent.Api';
 let server;
 let created = false;
+
+const SEED_HYGIENE = '11111111-1111-1111-1111-111111111106';
+const SEED_DIAGNOSTICS = '11111111-1111-1111-1111-111111111101';
+const SEED_DOCTOR_KOVALEV = '33333333-3333-3333-3333-333333333301';
+const SEED_DOCTOR_LEBEDEVA = '33333333-3333-3333-3333-333333333305';
+const SEED_ROOM_1 = '22222222-2222-2222-2222-222222222201';
+const SEED_ROOM_2 = '22222222-2222-2222-2222-222222222202';
+const SEED_ROOM_4 = '22222222-2222-2222-2222-222222222204';
 
 // Keeps command output out of logs because Compose config contains credentials.
 function run(program, args, options = {}) {
@@ -34,6 +42,15 @@ async function freePort() {
   return value;
 }
 
+async function jsonRequest(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null };
+}
+
 try {
   const config = JSON.parse(run('docker', ['compose', 'config', '--format', 'json']));
   const source = config.services.backend.environment.ConnectionStrings__DefaultConnection;
@@ -49,6 +66,8 @@ try {
   const ef = ['tool', 'run', 'dotnet-ef', 'database', 'update', '--project', project, '--startup-project', project];
   run(dotnet, ef, { env });
   run(dotnet, ef, { env });
+
+  // Custom catalog isolation checks
   const service = randomUUID(), active = randomUUID(), inactive = randomUUID();
   sql(`
 INSERT INTO Services (Id, Name, Price, IsStartingPrice, DurationMinutes, IsActive) VALUES ('${service}', 'Integration service', 100, 0, 60, 1);
@@ -71,22 +90,145 @@ BEGIN CATCH
   IF ERROR_NUMBER() <> 547 THROW;
 END CATCH;
 `);
+
   const apiPort = await freePort();
+  const base = `http://127.0.0.1:${apiPort}`;
   server = spawn(dotnet, ['run', '--project', project, '--no-build', '--no-launch-profile'], {
-    cwd: root, env: { ...env, ASPNETCORE_URLS: `http://127.0.0.1:${apiPort}`, ASPNETCORE_ENVIRONMENT: 'Development' }, stdio: 'ignore'
+    cwd: root, env: { ...env, ASPNETCORE_URLS: base, ASPNETCORE_ENVIRONMENT: 'Development' }, stdio: 'ignore'
   });
-  let response;
+
+  let ready = false;
   for (let i = 0; i < 80; i++) {
     if (server.exitCode !== null) throw new Error(`API exited with ${server.exitCode}`);
-    try { response = await fetch(`http://127.0.0.1:${apiPort}/api/doctors?serviceId=${service}`); break; } catch { await delay(250); }
+    try {
+      const ping = await fetch(`${base}/api/ping`);
+      if (ping.ok) { ready = true; break; }
+    } catch { await delay(250); }
   }
-  if (!response) throw new Error('API did not become ready');
-  assert.equal(response.status, 200);
-  const doctors = await response.json();
-  assert.deepEqual(doctors.map(doctor => [doctor.id, doctor.durationMinutes]), [[active, 45]]);
-  assert.equal((await fetch(`http://127.0.0.1:${apiPort}/api/doctors?serviceId=${randomUUID()}`)).status, 404);
-  assert.equal((await fetch(`http://127.0.0.1:${apiPort}/api/doctors?serviceId=invalid`)).status, 400);
-  console.log('Catalog integration checks passed.');
+  if (!ready) throw new Error('API did not become ready');
+
+  // 1. Doctors & Rooms catalog checks
+  const doctorsRes = await jsonRequest(`${base}/api/doctors?serviceId=${service}`);
+  assert.equal(doctorsRes.status, 200);
+  assert.deepEqual(doctorsRes.body.map(d => [d.id, d.durationMinutes]), [[active, 45]]);
+  assert.equal((await fetch(`${base}/api/doctors?serviceId=${randomUUID()}`)).status, 404);
+  assert.equal((await fetch(`${base}/api/doctors?serviceId=invalid`)).status, 400);
+
+  const roomsRes = await jsonRequest(`${base}/api/rooms`);
+  assert.equal(roomsRes.status, 200);
+  assert.equal(roomsRes.body.length, 4);
+
+  // 2. Slots on regular weekday (2026-12-21 is Monday): Lebedeva has 09:00-13:00 & 14:00-18:00, 45 min hygiene
+  const mondaySlots = await jsonRequest(`${base}/api/slots?serviceId=${SEED_HYGIENE}&date=2026-12-21&doctorId=${SEED_DOCTOR_LEBEDEVA}`);
+  assert.equal(mondaySlots.status, 200);
+  assert.equal(mondaySlots.body.timeZone, 'Asia/Novosibirsk');
+  const starts = mondaySlots.body.slots.map(s => s.startLocalTime);
+  assert.ok(starts.includes('09:00:00'));
+  assert.ok(starts.includes('12:15:00'));
+  assert.ok(!starts.includes('12:30:00'), '12:30 + 45m must not cross 13:00 break');
+  assert.ok(starts.includes('14:00:00'));
+  assert.ok(starts.includes('17:15:00'));
+
+  // 3. Day-off exception closes the day completely
+  const dayOff = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_LEBEDEVA}/schedules/exceptions`, {
+    method: 'PUT',
+    body: JSON.stringify({ localDate: '2026-12-21', reason: 'Отпуск', intervals: [] })
+  });
+  assert.equal(dayOff.status, 200);
+  const closedSlots = await jsonRequest(`${base}/api/slots?serviceId=${SEED_HYGIENE}&date=2026-12-21&doctorId=${SEED_DOCTOR_LEBEDEVA}`);
+  assert.equal(closedSlots.status, 200);
+  assert.equal(closedSlots.body.slots.length, 0);
+
+  // 4. Extra shift via exception for a doctor without any weekly version (active) on Sunday 2026-12-27
+  const extraShift = await jsonRequest(`${base}/api/doctors/${active}/schedules/exceptions`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      localDate: '2026-12-27',
+      reason: 'Разовая смена',
+      intervals: [{ startLocalTime: '10:00:00', endLocalTime: '11:30:00', roomId: SEED_ROOM_4 }]
+    })
+  });
+  assert.equal(extraShift.status, 200);
+  const extraSlots = await jsonRequest(`${base}/api/slots?serviceId=${service}&date=2026-12-27&doctorId=${active}`);
+  assert.equal(extraSlots.status, 200);
+  assert.deepEqual(extraSlots.body.slots.map(s => s.startLocalTime), ['10:00:00', '10:15:00', '10:30:00', '10:45:00']);
+
+  // 5. Room conflict on same date (409)
+  const roomClash = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/exceptions`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      localDate: '2026-12-27',
+      reason: 'Конфликт кабинета',
+      intervals: [{ startLocalTime: '10:30:00', endLocalTime: '12:00:00', roomId: SEED_ROOM_4 }]
+    })
+  });
+  assert.equal(roomClash.status, 409);
+
+  // 6. Overlapping weekly version period for same doctor (409)
+  const versionClash = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/versions`, {
+    method: 'POST',
+    body: JSON.stringify({
+      validFrom: '2027-01-01',
+      validTo: null,
+      intervals: [{ dayOfWeek: 1, startLocalTime: '09:00:00', endLocalTime: '12:00:00', roomId: SEED_ROOM_1 }]
+    })
+  });
+  assert.equal(versionClash.status, 409);
+
+  // 7. Room transfer for a single date (2026-12-21 Monday: Kovalev 09:00-13:00 Room1 -> Room4, freed by Lebedeva's day-off)
+  const preview = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/room-transfer`, {
+    method: 'POST',
+    body: JSON.stringify({
+      localDate: '2026-12-21',
+      startLocalTime: '09:00:00',
+      endLocalTime: '13:00:00',
+      targetRoomId: SEED_ROOM_4,
+      reason: 'Профилактика кабинета №1',
+      confirm: false
+    })
+  });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.applied, false);
+  assert.equal(preview.body.resultingDayIntervals.length, 2);
+
+  const applied = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/room-transfer`, {
+    method: 'POST',
+    body: JSON.stringify({
+      localDate: '2026-12-21',
+      startLocalTime: '09:00:00',
+      endLocalTime: '13:00:00',
+      targetRoomId: SEED_ROOM_4,
+      reason: 'Профилактика кабинета №1',
+      confirm: true
+    })
+  });
+  assert.equal(applied.status, 200);
+  assert.equal(applied.body.applied, true);
+  assert.deepEqual(
+    applied.body.resultingDayIntervals.map(i => [i.startLocalTime, i.roomId]),
+    [['09:00:00', SEED_ROOM_4], ['14:00:00', SEED_ROOM_1]]
+  );
+
+  // Verify room transfer conflict against occupied Room2 on Monday 2026-12-21 (Morozov works in Room2 on Mon)
+  const transferConflict = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/room-transfer`, {
+    method: 'POST',
+    body: JSON.stringify({
+      localDate: '2026-12-21',
+      startLocalTime: '14:00:00',
+      endLocalTime: '18:00:00',
+      targetRoomId: SEED_ROOM_2,
+      confirm: false
+    })
+  });
+  assert.equal(transferConflict.status, 409);
+
+  // Verify Kovalev slots on 2026-12-21 reflect Room4 in morning and Room1 in afternoon
+  const kovalevSlots = await jsonRequest(`${base}/api/slots?serviceId=${SEED_DIAGNOSTICS}&date=2026-12-21&doctorId=${SEED_DOCTOR_KOVALEV}`);
+  assert.equal(kovalevSlots.status, 200);
+  assert.equal(kovalevSlots.body.slots.find(s => s.startLocalTime === '09:00:00')?.roomId, SEED_ROOM_4);
+  assert.equal(kovalevSlots.body.slots.find(s => s.startLocalTime === '14:00:00')?.roomId, SEED_ROOM_1);
+
+  console.log('Catalog, schedule, exception, room transfer and slot integration checks passed.');
 } catch (error) {
   console.error(`Integration checks failed: ${error.message.split('\n')[0]}`);
   process.exitCode = 1;

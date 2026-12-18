@@ -46,6 +46,85 @@ namespace Nordent.Api.Data.Migrations
                     b.ToTable("Doctors", (string)null);
                 });
 
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleException", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId", "LocalDate")
+                        .IsUnique();
+
+                    b.ToTable("DoctorScheduleExceptions", (string)null);
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleExceptionInterval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("EndLocalTime")
+                        .HasColumnType("time(0)");
+
+                    b.Property<Guid>("ExceptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("StartLocalTime")
+                        .HasColumnType("time(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExceptionId", "StartLocalTime");
+
+                    b.HasIndex("RoomId", "StartLocalTime");
+
+                    b.ToTable("DoctorScheduleExceptionIntervals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorScheduleExceptionIntervals_TimeRange", "[EndLocalTime] > [StartLocalTime]");
+                        });
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId", "ValidFrom");
+
+                    b.ToTable("DoctorScheduleVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorScheduleVersions_ValidPeriod", "[ValidTo] IS NULL OR [ValidTo] > [ValidFrom]");
+                        });
+                });
+
             modelBuilder.Entity("Nordent.Api.Entities.DoctorService", b =>
                 {
                     b.Property<Guid>("DoctorId")
@@ -64,6 +143,41 @@ namespace Nordent.Api.Data.Migrations
                     b.ToTable("DoctorServices", null, t =>
                         {
                             t.HasCheckConstraint("CK_DoctorServices_DurationMinutes", "[DurationMinutes] > 0 AND [DurationMinutes] % 15 = 0");
+                        });
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorWeeklySchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("DayOfWeek")
+                        .HasColumnType("tinyint");
+
+                    b.Property<TimeOnly>("EndLocalTime")
+                        .HasColumnType("time(0)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ScheduleVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("StartLocalTime")
+                        .HasColumnType("time(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId", "DayOfWeek", "StartLocalTime");
+
+                    b.HasIndex("ScheduleVersionId", "DayOfWeek", "StartLocalTime");
+
+                    b.ToTable("DoctorWeeklySchedules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorWeeklySchedules_DayOfWeek", "[DayOfWeek] >= 1 AND [DayOfWeek] <= 7");
+
+                            t.HasCheckConstraint("CK_DoctorWeeklySchedules_TimeRange", "[EndLocalTime] > [StartLocalTime]");
                         });
                 });
 
@@ -120,6 +234,47 @@ namespace Nordent.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleException", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleExceptionInterval", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.DoctorScheduleException", "Exception")
+                        .WithMany("Intervals")
+                        .HasForeignKey("ExceptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nordent.Api.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Exception");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleVersion", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+                });
+
             modelBuilder.Entity("Nordent.Api.Entities.DoctorService", b =>
                 {
                     b.HasOne("Nordent.Api.Entities.Doctor", "Doctor")
@@ -137,6 +292,35 @@ namespace Nordent.Api.Data.Migrations
                     b.Navigation("Doctor");
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorWeeklySchedule", b =>
+                {
+                    b.HasOne("Nordent.Api.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Nordent.Api.Entities.DoctorScheduleVersion", "ScheduleVersion")
+                        .WithMany("WeeklySchedules")
+                        .HasForeignKey("ScheduleVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+
+                    b.Navigation("ScheduleVersion");
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleException", b =>
+                {
+                    b.Navigation("Intervals");
+                });
+
+            modelBuilder.Entity("Nordent.Api.Entities.DoctorScheduleVersion", b =>
+                {
+                    b.Navigation("WeeklySchedules");
                 });
 #pragma warning restore 612, 618
         }

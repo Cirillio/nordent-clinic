@@ -11,6 +11,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Doctor> Doctors => Set<Doctor>();
     public DbSet<DoctorService> DoctorServices => Set<DoctorService>();
     public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<DoctorScheduleVersion> DoctorScheduleVersions => Set<DoctorScheduleVersion>();
+    public DbSet<DoctorWeeklySchedule> DoctorWeeklySchedules => Set<DoctorWeeklySchedule>();
+    public DbSet<DoctorScheduleException> DoctorScheduleExceptions => Set<DoctorScheduleException>();
+    public DbSet<DoctorScheduleExceptionInterval> DoctorScheduleExceptionIntervals => Set<DoctorScheduleExceptionInterval>();
 
     // Подключает правила хранения сущностей к модели контекста.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -20,5 +24,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new DoctorConfiguration());
         modelBuilder.ApplyConfiguration(new DoctorServiceConfiguration());
         modelBuilder.ApplyConfiguration(new RoomConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorScheduleVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorWeeklyScheduleConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorScheduleExceptionConfiguration());
+        modelBuilder.ApplyConfiguration(new DoctorScheduleExceptionIntervalConfiguration());
     }
 }

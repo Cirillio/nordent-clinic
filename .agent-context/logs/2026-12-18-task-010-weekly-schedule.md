@@ -1,0 +1,6 @@
+# 2026-12-18 · Task 010: декомпозиция расписания и подзадача 10.1
+
+- Создан файл задачи `.agent-context/tasks/task-010-doctor-schedule-and-slots.md` с разбивкой расписания и расчёта окон (`task-004`) на 5 подзадач: `10.1` недельная структура, `10.2` исключения по датам, `10.3` расчёт дня и `GET /api/slots` (без броней/Redis), `10.4` API управления графиком и переноса кабинета на дату, `10.5` seed и постоянные проверки.
+- Выполнена подзадача `10.1`: добавлены `DoctorScheduleVersion`, `DoctorWeeklySchedule`, `DoctorScheduleVersionConfiguration`, `DoctorWeeklyScheduleConfiguration`, регистрация в `AppDbContext` и миграция `20261218084613_AddDoctorWeeklySchedules`.
+- Фактическая проверка: `dotnet build backend/Nordent.Api/Nordent.Api.csproj --configuration Release` (0 ошибок, 0 предупреждений), `dotnet ef migrations has-pending-model-changes` (изменений нет), проверен сгенерированный SQL (`date`, `tinyint`, `time(0)`, три CHECK-ограничения, FK `NO ACTION`, индексы).
+- Не проверено в этом окружении: применение миграции и INSERT-проверки CHECK на живом экземпляре MS SQL Server (в песочнице нет запущенного SQL Server). Пересечения версий, смен врача и кабинетов между строками пока не контролируются — это относится к подзадаче `10.4`.
