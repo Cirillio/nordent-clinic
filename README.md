@@ -21,6 +21,27 @@
 | `.github/workflows` | Сборка API и проверка типов Nuxt |
 | `.agent-context` | [Карта документов](.agent-context/README.md), задачи и журнал решений |
 
+## Локальный стенд
+
+Нужны Docker Compose, .NET SDK 9 и память для всех четырёх сервисов. На контейнер SQL Server выделено до 3 ГиБ, из них процессу SQL задан лимит 2048 МБ. Остаток нужен для накладных расходов контейнера.
+
+Для первого запуска скопируйте `.env.example` в `.env` и задайте собственный сложный `MSSQL_SA_PASSWORD`. Подойдёт длинный случайный пароль из букв, цифр и символов `-_`. Если том уже есть, используйте действующий пароль sa. Замена переменной в файле не меняет пароль в существующей БД.
+
+Для новой локальной БД экспортируйте в текущую оболочку тот же `MSSQL_SA_PASSWORD` и, при изменении порта, `MSSQL_PORT`. Compose читает `.env` автоматически, EF CLI получает подключение из окружения. Для существующей БД предварительно сверьте [историю миграций](.agent-context/general/05-database-design.md).
+
+```bash
+docker compose up -d --wait mssql redis
+dotnet tool restore
+ConnectionStrings__DefaultConnection="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=NordentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?};TrustServerCertificate=True;" \
+  dotnet tool run dotnet-ef database update --project backend/Nordent.Api
+make up
+curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://localhost:5050/health
+```
+
+По умолчанию Nuxt открывается на `http://localhost:3000`, API — на `http://localhost:5050`. В сети Compose сервер Nuxt обращается к `http://backend:8080`. При изменении портов в `.env` подставьте их в команды проверки.
+
+`/api/ping` проверяет процесс. `/health` возвращает 200 Healthy, когда проходят SQL-запрос к базе приложения и Redis PING, или 503 Unhealthy при недоступности зависимости. Состояние схемы проверяйте отдельно через EF. Для остановки с сохранением данных используйте `make down`.
+
 ## Локальная проверка каталога и расписания
 
 Из корня репозитория при настроенном Docker Compose, Node.js и .NET 9 выполните команды ниже. Дождитесь готовности SQL Server. Проверка применяет миграции в одноразовой БД и удаляет её после запуска. [Требования и диагностика](backend/tests/README.md)

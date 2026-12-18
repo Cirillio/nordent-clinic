@@ -3,6 +3,7 @@ using Nordent.Api.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Nordent.Api.Data;
 using Nordent.Api.Services;
+using Nordent.Api.Health;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,7 +14,9 @@ builder.Services.AddDataProtection();
 builder.Services.AddAuthentication("DevelopmentStaff")
     .AddScheme<AuthenticationSchemeOptions, DevelopmentStaffAuthenticationHandler>("DevelopmentStaff", _ => { });
 builder.Services.AddAuthorizationBuilder().AddPolicy("Staff", policy => policy.RequireRole("Staff"));
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<SqlHealthCheck>("sql", timeout: TimeSpan.FromSeconds(3))
+    .AddCheck<RedisHealthCheck>("redis", timeout: TimeSpan.FromSeconds(3));
 builder.Services.AddScoped<ServiceCatalogService>();
 builder.Services.AddScoped<DoctorCatalogService>();
 builder.Services.AddScoped<RoomCatalogService>();
@@ -36,7 +39,7 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins("http://localhost:3000")
+        policy.WithOrigins(builder.Configuration["FrontendOrigin"] ?? "http://localhost:3000")
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -45,8 +48,11 @@ builder.Services.AddCors(options =>
 var redisConnection = builder.Configuration.GetConnectionString("Redis");
 if (!string.IsNullOrWhiteSpace(redisConnection))
 {
-    builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
-        ConnectionMultiplexer.Connect(redisConnection));
+    var options = ConfigurationOptions.Parse(redisConnection);
+    options.AbortOnConnectFail = false;
+    options.ConnectTimeout = 1000;
+    options.ConnectRetry = 1;
+    builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(options));
 }
 
 var app = builder.Build();
