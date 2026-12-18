@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Nordent.Api.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Nordent.Api.Data;
 using Nordent.Api.Services;
@@ -7,6 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
+builder.Services.AddDataProtection();
+builder.Services.AddAuthentication("DevelopmentStaff")
+    .AddScheme<AuthenticationSchemeOptions, DevelopmentStaffAuthenticationHandler>("DevelopmentStaff", _ => { });
+builder.Services.AddAuthorizationBuilder().AddPolicy("Staff", policy => policy.RequireRole("Staff"));
 builder.Services.AddHealthChecks();
 builder.Services.AddScoped<ServiceCatalogService>();
 builder.Services.AddScoped<DoctorCatalogService>();
@@ -51,6 +57,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapControllers();
 

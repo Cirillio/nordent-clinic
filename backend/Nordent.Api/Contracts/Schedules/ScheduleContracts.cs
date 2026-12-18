@@ -56,7 +56,8 @@ public sealed record RoomTransferRequest(
     TimeOnly EndLocalTime,
     Guid TargetRoomId,
     string? Reason,
-    bool Confirm);
+    bool Confirm,
+    string? PreviewToken = null);
 
 public sealed record RoomTransferPreviewResponse(
     Guid DoctorId,
@@ -69,4 +70,5 @@ public sealed record RoomTransferPreviewResponse(
     TimeOnly EndLocalTime,
     List<ExceptionIntervalResponse> ResultingDayIntervals,
     bool Applied,
-    int AffectedBookingsCount);
+    int AffectedBookingsCount,
+    string? PreviewToken = null);

@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -21,8 +24,10 @@ public sealed record ScheduleOperationResult<T>(
     string? ErrorMessage = null);
 
 // Управляет версиями недельного графика, исключениями по датам и переносом кабинета на дату.
-public sealed class ScheduleManagementService(AppDbContext db)
+public sealed class ScheduleManagementService(AppDbContext db, IDataProtectionProvider protectionProvider)
 {
+    private readonly IDataProtector transferProtector = protectionProvider.CreateProtector("ScheduleRoomTransfer.v1");
+
     // Возвращает все версии недельного графика врача в хронологическом порядке.
     public async Task<ScheduleOperationResult<List<ScheduleVersionResponse>>> GetVersionsAsync(
         Guid doctorId,
@@ -118,8 +123,6 @@ public sealed class ScheduleManagementService(AppDbContext db)
             return new(ScheduleOperationStatus.ValidationError, null, "Один или несколько указанных кабинетов не найдены или неактивны.");
         }
 
-        var reqEnd = request.ValidTo ?? DateOnly.MaxValue;
-
         // Проверяем пересечение периодов версий этого же врача.
         var existingDoctorVersions = await db.DoctorScheduleVersions
             .AsNoTracking()
@@ -152,8 +155,28 @@ public sealed class ScheduleManagementService(AppDbContext db)
                 })
                 .ToListAsync(cancellationToken);
 
+            var otherExceptions = await db.DoctorScheduleExceptionIntervals
+                .AsNoTracking()
+                .Where(interval => interval.Exception.DoctorId != doctorId
+                    && roomIds.Contains(interval.RoomId)
+                    && request.ValidFrom <= interval.Exception.LocalDate
+                    && (request.ValidTo == null || interval.Exception.LocalDate < request.ValidTo))
+                .Select(interval => new
+                {
+                    interval.Exception.LocalDate, interval.RoomId,
+                    interval.StartLocalTime, interval.EndLocalTime
+                })
+                .ToListAsync(cancellationToken);
+
             foreach (var item in intervals)
             {
+                if (otherExceptions.Any(other => other.RoomId == item.RoomId
+                    && SlotAvailabilityService.ToIsoDayOfWeek(other.LocalDate) == item.DayOfWeek
+                    && IntervalsOverlap(other.StartLocalTime, other.EndLocalTime, item.StartLocalTime, item.EndLocalTime)))
+                {
+                    return new(ScheduleOperationStatus.Conflict, null, "Кабинет уже занят разовой сменой другого врача.");
+                }
+
                 var clash = otherWeekly.FirstOrDefault(other =>
                     other.RoomId == item.RoomId &&
                     other.DayOfWeek == item.DayOfWeek &&
@@ -350,6 +373,18 @@ public sealed class ScheduleManagementService(AppDbContext db)
         }
 
         var currentIntervals = await GetDoctorEffectiveIntervalsForDateAsync(doctorId, request.LocalDate, cancellationToken);
+        var previewState = JsonSerializer.Serialize(new
+        {
+            doctorId, request.LocalDate, request.StartLocalTime, request.EndLocalTime,
+            request.TargetRoomId, Reason = request.Reason?.Trim(),
+            Intervals = currentIntervals.OrderBy(i => i.StartLocalTime)
+                .ThenBy(i => i.EndLocalTime).ThenBy(i => i.RoomId)
+        });
+        if (request.Confirm && !MatchesPreview(request.PreviewToken, previewState))
+        {
+            return new(ScheduleOperationStatus.Conflict, null, "График изменился или отсутствует предпросмотр. Запросите новый предпросмотр.");
+        }
+
         var matchIndex = currentIntervals.FindIndex(i =>
             i.StartLocalTime == request.StartLocalTime && i.EndLocalTime == request.EndLocalTime);
 
@@ -415,7 +450,8 @@ public sealed class ScheduleManagementService(AppDbContext db)
                     request.EndLocalTime,
                     previewIntervals,
                     Applied: false,
-                    AffectedBookingsCount: 0));
+                    AffectedBookingsCount: 0,
+                    PreviewToken: transferProtector.Protect(previewState)));
         }
 
         var reason = string.IsNullOrWhiteSpace(request.Reason)
@@ -442,6 +478,23 @@ public sealed class ScheduleManagementService(AppDbContext db)
                 saved.Intervals,
                 Applied: true,
                 AffectedBookingsCount: 0));
+    }
+
+    private bool MatchesPreview(string? token, string state)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(transferProtector.Unprotect(token), state, StringComparison.Ordinal);
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
     }
 
     private async Task<ScheduleExceptionResponse> SaveExceptionCoreAsync(

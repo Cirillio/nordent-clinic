@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Nordent.Api.Contracts.Schedules;
@@ -7,6 +8,7 @@ namespace Nordent.Api.Controllers;
 
 // Предоставляет операции управления недельным графиком, исключениями и переносом кабинета врача.
 [ApiController]
+[Authorize(Policy = "Staff")]
 [Route("api/doctors/{doctorId}/schedules")]
 public sealed class SchedulesController(ScheduleManagementService schedules, ILogger<SchedulesController> logger) : ControllerBase
 {

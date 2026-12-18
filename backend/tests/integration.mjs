@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const database = `NordentTest_${randomUUID().replaceAll('-', '')}`;
 const dotnet = process.env.NORDENT_DOTNET || 'dotnet';
 const project = 'backend/Nordent.Api';
+const staffToken = randomUUID();
 let server;
 let created = false;
 
@@ -44,8 +45,8 @@ async function freePort() {
 
 async function jsonRequest(url, options = {}) {
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options
+    ...options,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${staffToken}`, ...options.headers }
   });
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
@@ -60,7 +61,7 @@ try {
   if (!connection.includes(`Database=${database}`) || !connection.includes(`Server=127.0.0.1,${port}`)) {
     throw new Error('Cannot isolate the test database and SQL Server');
   }
-  const env = { ...process.env, ConnectionStrings__DefaultConnection: connection, DOTNET_NOLOGO: '1' };
+  const env = { ...process.env, ConnectionStrings__DefaultConnection: connection, DOTNET_NOLOGO: '1', StaffAccess__DevelopmentToken: staffToken };
   sql(`CREATE DATABASE [${database}];`, 'master');
   created = true;
   const ef = ['tool', 'run', 'dotnet-ef', 'database', 'update', '--project', project, '--startup-project', project];
@@ -153,6 +154,28 @@ END CATCH;
   assert.equal(extraSlots.status, 200);
   assert.deepEqual(extraSlots.body.slots.map(s => s.startLocalTime), ['10:00:00', '10:15:00', '10:30:00', '10:45:00']);
 
+  const scheduleUrl = `${base}/api/doctors/${active}/schedules/exceptions`;
+  assert.equal((await fetch(scheduleUrl)).status, 401);
+  const anonymousWrite = await fetch(scheduleUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localDate: '2026-12-27', intervals: [] })
+  });
+  assert.equal(anonymousWrite.status, 401);
+
+  const otherDoctor = randomUUID();
+  sql(`INSERT INTO Doctors (Id, FullName, Specialty, IsActive)
+    VALUES ('${otherDoctor}', 'Integration room conflict', 'Dentist', 1);`);
+  const exceptionVersionClash = await jsonRequest(`${base}/api/doctors/${otherDoctor}/schedules/versions`, {
+    method: 'POST',
+    body: JSON.stringify({
+      validFrom: '2026-12-27',
+      validTo: '2026-12-28',
+      intervals: [{ dayOfWeek: 7, startLocalTime: '10:30:00', endLocalTime: '12:00:00', roomId: SEED_ROOM_4 }]
+    })
+  });
+  assert.equal(exceptionVersionClash.status, 409);
+
   // 5. Room conflict on same date (409)
   const roomClash = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/exceptions`, {
     method: 'PUT',
@@ -199,7 +222,8 @@ END CATCH;
       endLocalTime: '13:00:00',
       targetRoomId: SEED_ROOM_4,
       reason: 'Профилактика кабинета №1',
-      confirm: true
+      confirm: true,
+      previewToken: preview.body.previewToken
     })
   });
   assert.equal(applied.status, 200);
@@ -208,6 +232,16 @@ END CATCH;
     applied.body.resultingDayIntervals.map(i => [i.startLocalTime, i.roomId]),
     [['09:00:00', SEED_ROOM_4], ['14:00:00', SEED_ROOM_1]]
   );
+
+  const staleConfirmation = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/room-transfer`, {
+    method: 'POST',
+    body: JSON.stringify({
+      localDate: '2026-12-21', startLocalTime: '09:00:00', endLocalTime: '13:00:00',
+      targetRoomId: SEED_ROOM_4, reason: 'Профилактика кабинета №1', confirm: true,
+      previewToken: preview.body.previewToken
+    })
+  });
+  assert.equal(staleConfirmation.status, 409);
 
   // Verify room transfer conflict against occupied Room2 on Monday 2026-12-21 (Morozov works in Room2 on Mon)
   const transferConflict = await jsonRequest(`${base}/api/doctors/${SEED_DOCTOR_KOVALEV}/schedules/room-transfer`, {
