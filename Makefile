@@ -19,4 +19,4 @@ test-api:
 	dotnet test backend/Nordent.Api/Nordent.Api.csproj
 
 lint-web:
-	cd frontend && npm run typecheck
+	cd frontend && bun x nuxt typecheck

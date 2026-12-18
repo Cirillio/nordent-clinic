@@ -1,11 +1,12 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm install
+COPY --from=oven/bun:1-alpine /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
 
 COPY . .
-RUN npm run build
+RUN bun x nuxt prepare && bun x nuxt build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
